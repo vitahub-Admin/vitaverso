@@ -8,6 +8,7 @@ import { otorgarCashback, anularCashback } from "@/lib/cashback";
 import { interpretarOrdenShopify } from "@/lib/cobroShopify";
 import { confirmarVenta, revertirVenta } from "@/lib/ventaConsultorio";
 import { cancelarOrdenEnBaseLinker } from "@/lib/baselinker";
+import { registrarCompraEnPlan } from "@/lib/planCompras";
 import { createCalendarEvent } from "@/lib/bookingCalendar";
 import { BOOKING_TZ, toOffsetISO, formatoCita } from "@/lib/bookingTz";
 import { Resend } from "resend";
@@ -740,6 +741,21 @@ export async function POST(req) {
       );
 
     if (orderError) console.error("Order upsert error:", orderError);
+
+    // Si el sharecart nació de un plan del paciente (pro.vitahub.mx/cart/<slug>), la compra se
+    // anota en el historial del plan. Idempotente por orden; nunca frena el resto del webhook.
+    if (shareCart) {
+      registrarCompraEnPlan({
+        shareCart,
+        orderId,
+        orderName: payload.name,
+        fecha: payload.created_at,
+        items: (payload.line_items || []).map((i) => ({
+          variant_id: i.variant_id || null, title: i.title || null, quantity: i.quantity, price: Number(i.price),
+        })),
+        total: payload.total_price,
+      }).catch((e) => console.error("registrarCompraEnPlan:", e.message));
+    }
 
     // Cupones de crédito gastados en esta orden. Se marcan acá para que el
     // afiliado deje de verlos en su lista sin tener que preguntarle a Shopify

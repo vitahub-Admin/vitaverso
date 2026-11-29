@@ -1,0 +1,118 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Protocolo para el paciente · entrega para Max</title>
+<style>
+  body{font-family:-apple-system,"Segoe UI",Inter,Arial,sans-serif;color:#0D2133;background:#F7F9FB;margin:0;line-height:1.5;font-size:15px}
+  main{max-width:860px;margin:0 auto;padding:32px 24px 64px}
+  h1{font-size:26px;color:#1B3F7A;margin:0 0 4px}
+  h2{font-size:18px;color:#1B3F7A;margin:34px 0 10px;padding-top:18px;border-top:1px solid #D0E4EC}
+  p{margin:8px 0}
+  .sub{color:#5B7A8C;margin:0 0 18px}
+  .caja{background:#fff;border:1px solid #D0E4EC;border-radius:12px;padding:14px 18px;margin:12px 0}
+  .aviso{background:#FFF7E6;border-color:#F1D9A6}
+  code,pre{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:13px}
+  code{background:#EEF3F7;padding:1px 5px;border-radius:4px}
+  pre{background:#0D2133;color:#EAF8F8;padding:14px 16px;border-radius:10px;overflow-x:auto;white-space:pre-wrap;word-break:break-all}
+  table{border-collapse:collapse;width:100%;margin:10px 0;background:#fff}
+  th,td{border:1px solid #D0E4EC;padding:8px 10px;text-align:left;vertical-align:top;font-size:14px}
+  th{background:#EAF8F8;color:#1B3F7A}
+  li{margin:5px 0}
+  .q li{margin:10px 0}
+</style>
+</head>
+<body>
+<main>
+<h1>Protocolo para el paciente</h1>
+<p class="sub">Entrega para Max · 26 de noviembre de 2026, versión final del día · pedido de Guille · armado por María</p>
+
+<div class="caja">
+  <p><b>Qué es.</b> La página que recibe el paciente con el protocolo que le armó su profesional. Ve qué tomar y cuándo, ajusta su pedido y pasa a pagar en vitahub.mx. Vive en <code>cart.vitahub.mx/&lt;slug&gt;</code>, una por protocolo.</p>
+  <p><b>Ejemplo funcionando</b> (abrirlo en el celular): <a href="https://cart.vitahub.mx/I2C1TmaXtWWAt2jN">https://cart.vitahub.mx/I2C1TmaXtWWAt2jN</a></p>
+  <p><b>Archivo de la página:</b> <code>protocolo-paciente.html</code>, en esta misma carpeta. Es un solo archivo, con el diseño y el comportamiento tal cual hay que dejarlos.</p>
+</div>
+
+<div class="caja aviso">
+  <p><b>Qué es de ejemplo en ese archivo.</b> Está armado a mano con datos fijos: la paciente (Mariana), las dosis, la nota, el carrito compartido (<code>PRUEBA0001</code>) y los precios del 26 de noviembre. La profesional (Gabriela González, su foto y su identificador) y los cuatro productos con sus variantes son reales. La página real tiene que generarse sola por cada protocolo y leer precio, promo y existencias del momento.</p>
+</div>
+
+<h2>1. Qué hace la página</h2>
+<ol>
+  <li><b>Portada:</b> nombre del paciente, y nombre, especialidad y foto del profesional.</li>
+  <li><b>Tu día con el protocolo:</b> qué toma en cada momento (mañana, noche, al dormir), armado con las dosis de cada producto. Si el paciente quita un producto, sus renglones desaparecen; si un momento queda vacío, desaparece el momento.</li>
+  <li><b>Productos:</b> una tarjeta por producto con foto, precio, precio tachado, "Cómo tomarlo" y un selector de frascos.</li>
+  <li><b>Cantidad de frascos:</b> de 1 a 6. Al cambiarla se recalculan el total y "Te alcanza para…" (cápsulas del frasco × frascos ÷ cápsulas por día).</li>
+  <li><b>Quitar / agregar de nuevo:</b> el producto quitado queda achicado, con el botón para volver a sumarlo. No se cuenta en el total ni va en el link.</li>
+  <li><b>Productos parecidos:</b> no se agrupan. Si el profesional puso dos productos del mismo tipo (por ejemplo dos omegas), los dos entran como tarjetas comunes y el paciente quita el que no quiere.</li>
+  <li><b>Promo por paquete:</b> la misma que aplica el sitio al pagar. 2 frascos del mismo producto, 3 %; 3 o más, 5 %. Se calcula por frasco y se redondea hacia abajo al centavo (así coincide con la pantalla de pago).</li>
+  <li><b>Envío:</b> gratis desde $599 (la regla que muestra hoy el sitio). Por debajo dice cuánto falta.</li>
+  <li><b>Comprar mi protocolo:</b> arma el link de la sección 3 con lo que quedó elegido. Sin productos, el botón se apaga.</li>
+  <li><b>Vista previa en WhatsApp:</b> al pegar el link se ve la foto del profesional, "&lt;Profesional&gt; te preparó tu protocolo" y una bajada (etiquetas <code>og:title</code>, <code>og:description</code>, <code>og:image</code> en el encabezado).</li>
+  <li><b>Seguimiento:</b> la página avisa cuando el paciente la abre y qué hace después (sección 4). Guille lo quiere ver paciente por paciente.</li>
+</ol>
+
+<h2>2. Datos que necesita cada página</h2>
+<table>
+  <tr><th>Dato</th><th>De dónde sale hoy</th><th>En el HTML de ejemplo</th></tr>
+  <tr><td>Paciente (nombre)</td><td><code>sharecarts.name</code></td><td>Texto fijo "Mariana"</td></tr>
+  <tr><td>Profesional: identificador</td><td><code>sharecarts.owner_id</code> (el <code>shopify_customer_id</code> del profesional)</td><td><code>&lt;body data-sref&gt;</code></td></tr>
+  <tr><td>Profesional: nombre, especialidad, foto</td><td><code>affiliates</code>, <code>booking_affiliates.photo_url</code> o la imagen de su colección en Shopify</td><td>Texto fijo y foto de su colección</td></tr>
+  <tr><td>Carrito compartido</td><td><code>sharecarts.token</code></td><td><code>&lt;body data-share&gt;</code></td></tr>
+  <tr><td>Productos y frascos</td><td><code>sharecarts.items</code> → <code>variant_id</code>, <code>quantity</code></td><td><code>data-var</code>, <code>data-qty</code> en cada <code>article.prod</code></td></tr>
+  <tr><td>Dosis y momentos</td><td><code>sharecarts.extra.products_detail[].custom_fields</code> (<code>dosis</code>, <code>momentos</code>)</td><td>Texto fijo; renglones de "Tu día" con <code>data-p</code> = producto</td></tr>
+  <tr><td>Título, marca, presentación, foto, precio y precio tachado</td><td>Shopify, por variante</td><td><code>data-price</code>, <code>data-list</code> y texto fijo</td></tr>
+  <tr><td>Cápsulas por frasco y cápsulas por día</td><td>Presentación de la variante y la dosis</td><td><code>data-caps</code>, <code>data-dia</code></td></tr>
+  <tr><td>Promo por paquete</td><td>Regla única para todos los productos (la misma de la app de paquetes del sitio)</td><td>Fija en el código: 2 → 3 %, 3 o más → 5 %</td></tr>
+  <tr><td>Mínimo para envío gratis</td><td>Regla del sitio</td><td><code>&lt;body data-envio-gratis="599"&gt;</code></td></tr>
+</table>
+
+<h2>3. El link de compra</h2>
+<p>Lo arma el botón con la selección del paciente. Va directo a la pantalla de pago de vitahub.mx:</p>
+<pre>https://vitahub.mx/cart/&lt;variant_id&gt;:&lt;frascos&gt;,&lt;variant_id&gt;:&lt;frascos&gt;?attributes[specialist_ref]=&lt;shopify_customer_id del profesional&gt;&amp;attributes[share_cart]=&lt;token del carrito compartido&gt;</pre>
+<p>Ejemplo real de la página publicada (2 Ashwagandha, 1 Omega 3 Platinum y 1 Glicinato, después de quitar el Omega de salmón; profesional Gabriela González):</p>
+<pre>https://vitahub.mx/cart/49259792826689:2,49836395692353:1,49836352962881:1?attributes[specialist_ref]=9286624051521&amp;attributes[share_cart]=PRUEBA0001</pre>
+<ul>
+  <li><b>Por qué esos dos nombres:</b> son los atributos que ya llevan las órdenes de protocolos. De las últimas 120 órdenes (19 al 26 de noviembre), 117 traen <code>specialist_ref</code> y 29 <code>share_cart</code>.</li>
+  <li><b>Comprobado:</b> el link abre la pantalla de pago con los productos, las cantidades y el mismo total que la página ($1,980.32 en el ejemplo, y $3,066.41 con 4 Ashwagandha y 3 Omega de salmón).</li>
+  <li><b>Atribución:</b> Guille confirmó (26 de noviembre) que con este link la venta queda atribuida al profesional. Desde la página no se hizo ninguna compra de prueba.</li>
+  <li><b>Sin código de descuento:</b> el link no lleva ninguno; por ahora los protocolos se cobran al precio del sitio. Si el navegador del paciente tiene un cupón guardado, el sitio lo aplica al pagar y el total cambia.</li>
+</ul>
+
+<h2>4. Seguimiento: si el paciente abrió y qué hizo</h2>
+<p>La página manda avisos con <code>navigator.sendBeacon</code>, texto plano, sin cookies y sin ningún dato del teléfono. Solo viaja el nombre del link (<code>slug</code>) y la acción. Ya está funcionando en el ejemplo.</p>
+<table>
+  <tr><th>Cuándo</th><th>A dónde</th><th>Qué manda</th></tr>
+  <tr><td>Al abrir la página</td><td><code>https://vitahub-novedades.vercel.app/api/mail/landing-visto</code></td><td><code>slug</code></td></tr>
+  <tr><td>Cambia frascos (0.8 s después del último toque)</td><td rowspan="4"><code>https://vitahub-novedades.vercel.app/api/mail/landing-clic</code></td><td><code>slug|frascos|Producto xN</code></td></tr>
+  <tr><td>Quita un producto</td><td><code>slug|quito|Producto</code></td></tr>
+  <tr><td>Lo vuelve a agregar</td><td><code>slug|repuso|Producto</code></td></tr>
+  <tr><td>Toca "Comprar mi protocolo"</td><td><code>slug|comprar|Producto xN, Producto xN · $total</code></td></tr>
+</table>
+<ul>
+  <li><b>Para que cuente,</b> cada página tiene que estar registrada en nuestra tabla <code>landings</code> con <code>campana = 'protocolo_paciente'</code> y su <code>slug</code>. Los avisos de un <code>slug</code> no registrado se descartan.</li>
+  <li><b>Dónde queda:</b> aperturas en <code>landings_visitas</code>, acciones en <code>landings_clics</code> (<code>slug</code>, <code>boton</code>, <code>detalle</code>, fecha y hora). Varias aperturas en 30 minutos cuentan como una. La vista previa de WhatsApp no ejecuta código, así que no cuenta.</li>
+  <li><b>"Compró o no"</b> se cruza con la orden por el atributo <code>share_cart</code>.</li>
+</ul>
+
+<h2>5. Ya definido por Guille (26 de noviembre)</h2>
+<ul>
+  <li><b>Atribución:</b> con el link de la sección 3 la venta queda atribuida al profesional.</li>
+  <li><b>Promo por paquete:</b> 2 frascos 3 % y 3 o más 5 % vale para todos los productos.</li>
+  <li><b>Producto agotado:</b> la página no hace nada especial; se quita en la pantalla de pago.</li>
+  <li><b>Descuento propio:</b> por ahora los protocolos no llevan ninguno; se cobran al precio del sitio.</li>
+  <li><b>Sin agrupado:</b> no hay "elige uno". Todos los productos del protocolo entran y el paciente quita el que no quiere.</li>
+</ul>
+
+<h2>6. Preguntas para Max</h2>
+<ol class="q">
+  <li><b>Quién genera la página.</b> ¿La genera la plataforma al crear el protocolo, o se genera aparte leyendo el carrito compartido? Tiene que mostrar precio, promo y existencias del momento, no una copia fija. Si la genera la plataforma, tiene que incluir los avisos de la sección 4 y registrar cada <code>slug</code> (o decirnos cómo lo leemos de su lado).</li>
+  <li><b>Código en la página.</b> La página usa JavaScript propio para frascos, quitar, recalcular el total y mandar los avisos de seguimiento. ¿En <code>cart.vitahub.mx</code> está permitido, o aplican las mismas reglas que en <code>notificaciones.vitahub.mx</code>?</li>
+</ol>
+
+<h2>7. Qué hay hoy en cart.vitahub.mx</h2>
+<p>María publicó doce páginas de prueba en el proyecto <code>cart-placeholder</code> con la llave que pasó Max (26 de noviembre). La portada en blanco quedó igual. Todas llevan <code>noindex</code> y un nombre al azar de 16 caracteres. La vigente y la de esta entrega es <code>/I2C1TmaXtWWAt2jN</code>. Las demás son versiones anteriores (varias todavía con un "elige uno" que ya no va) o pruebas de Guille y de María; se pueden borrar.</p>
+</main>
+</body>
+</html>

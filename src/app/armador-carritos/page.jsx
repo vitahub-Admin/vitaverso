@@ -1000,6 +1000,20 @@ function DraftView({ carrito, patientData, onPatientChange, customerId, protocol
         setVenta({ ...dv.venta, payment_url: dv.payment_url });
       }
 
+      // Plan del paciente: el link que recibe es la página pro.vitahub.mx/cart/<slug>, donde él
+      // ajusta su pedido; al comprar se genera el sharecart de ese momento. Apagado por defecto:
+      // solo con NEXT_PUBLIC_PLAN_PACIENTE=1. Si falla se manda el link directo de siempre.
+      if (process.env.NEXT_PUBLIC_PLAN_PACIENTE === "1" && url === data.checkoutUrl) {
+        try {
+          const rp = await fetch("/api/protocolo-paciente", {
+            method: "POST", headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ token: data.token }),
+          });
+          const dp = await rp.json();
+          if (dp.ok && dp.url) url = dp.url;
+        } catch { /* se queda el link directo */ }
+      }
+
       setCheckoutUrl(url);
       // Componer y abrir WhatsApp automáticamente
       const saludo  = patientName ? `¡Hola ${patientName}!` : "¡Hola!";
