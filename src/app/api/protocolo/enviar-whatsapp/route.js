@@ -1,0 +1,103 @@
+// POST /api/protocolo/enviar-whatsapp   { token }
+//
+// Manda por Vambe el protocolo de un sharecart del armador al WhatsApp del paciente, con una
+// plantilla aprobada. El profesional solo dice qué carrito: el teléfono, el nombre y el link salen
+// del servidor, así que esto no sirve para mandar mensajes ni links arbitrarios con nuestro número.
+//
+// Apagado por defecto: solo con VAMBE_ENVIO_PROTOCOLO=1 y VAMBE_TEMPLATE_PROTOCOLO=<nombre de la
+// plantilla>. La plantilla lleva tres variables, en este orden:
+//   {{1}} nombre del paciente · {{2}} nombre del profesional · {{3}} link del protocolo
+//
+//   → { ok, enviado: true, messageId? }          mensaje en cola en Vambe
+//   → { ok: false, error, usarLinkManual: true }  el armador cae al link de wa.me de siempre
+
+import { NextResponse } from "next/server";
+import { supabase } from "@/lib/supabase";
+import { idDeSesion } from "@/lib/sesionWeb";
+import { construirPermalink } from "@/lib/permalinkCarrito";
+import { crearPlanDesdeSharecart, urlDeProtocolo, datosDelProfesional, primerNombre } from "@/lib/protocoloPaciente";
+import { enviarPlantillaWhatsApp } from "@/app/services/vambeService";
+
+export const runtime = "nodejs";
+
+const MAX_ENVIOS_POR_CARRITO = 3; // evita repetir el mensaje al paciente por un doble clic o reintentos
+
+const falla = (error, status, extra = {}) =>
+  NextResponse.json({ ok: false, error, usarLinkManual: true, ...extra }, { status });
+
+export async function POST(req) {
+  const customerId = idDeSesion(req.cookies);
+  if (!customerId) return NextResponse.json({ ok: false, error: "No autorizado" }, { status: 401 });
+
+  if (process.env.VAMBE_ENVIO_PROTOCOLO !== "1" || !process.env.VAMBE_TEMPLATE_PROTOCOLO) {
+    return falla("El envío por Vambe no está activo", 503);
+  }
+
+  const body = await req.json().catch(() => null);
+  const token = String(body?.token || "").trim();
+  if (!token) return falla("Falta el token del carrito", 400);
+
+  const { data: carrito } = await supabase
+    .from("sharecarts")
+    .select("token, owner_id, name, phone, items, extra")
+    .eq("token", token)
+    .maybeSingle();
+  if (!carrito) return falla("No existe ese carrito", 404);
+
+  const admins = (process.env.ADMIN_IDS?.split(",") || []).map((s) => s.trim());
+  if (String(carrito.owner_id) !== String(customerId) && !admins.includes(String(customerId).trim())) {
+    return falla("No autorizado", 403);
+  }
+
+  // Teléfono guardado como +521XXXXXXXXXX; Vambe pide el código de país con "+"
+  const digitos = String(carrito.phone || "").replace(/\D/g, "");
+  const diezDigitos = digitos.slice(-10);
+  if (diezDigitos.length < 10) return falla("El carrito no tiene un teléfono válido", 400);
+  const telefono = `+52${diezDigitos}`;
+
+  const previos = Number(carrito.extra?.vambe_envios?.cuenta || 0);
+  if (previos >= MAX_ENVIOS_POR_CARRITO) {
+    return falla("Este protocolo ya se envió varias veces por WhatsApp", 429);
+  }
+
+  try {
+    // El link que recibe el paciente: la página del plan si está prendida; si no, el checkout directo
+    let link;
+    if (process.env.NEXT_PUBLIC_PLAN_PACIENTE === "1") {
+      const slug = await crearPlanDesdeSharecart(token);
+      link = slug ? urlDeProtocolo(slug) : null;
+    }
+    if (!link) {
+      link = construirPermalink({
+        items: carrito.items,
+        attributes: { specialist_ref: String(carrito.owner_id), share_cart: token },
+      });
+    }
+    if (!link) return falla("No se pudo armar el link del protocolo", 500);
+
+    const pro = await datosDelProfesional(carrito.owner_id);
+    const nombrePaciente = primerNombre(carrito.name || carrito.extra?.patient_info?.name) || "paciente";
+
+    const r = await enviarPlantillaWhatsApp({
+      phone: telefono,
+      templateName: process.env.VAMBE_TEMPLATE_PROTOCOLO,
+      variables: [nombrePaciente, pro?.nombre || "tu profesional", link],
+      contactName: carrito.name || undefined,
+    });
+
+    await supabase
+      .from("sharecarts")
+      .update({
+        extra: {
+          ...(carrito.extra || {}),
+          vambe_envios: { cuenta: previos + 1, ultimo: new Date().toISOString(), messageId: r?.messageId || null },
+        },
+      })
+      .eq("token", token);
+
+    return NextResponse.json({ ok: true, enviado: true, messageId: r?.messageId || null, link });
+  } catch (err) {
+    console.error("[enviar-whatsapp]", err?.message);
+    return falla("No se pudo enviar por Vambe", 502, { motivo: err?.vambe?.code || err?.vambe?.message || undefined });
+  }
+}

@@ -111,3 +111,41 @@ custom_field_values: [
     vambeUrl: getVambeUrl(contact.id),
   };
 }
+
+// ─── VAMBE: enviar una plantilla de WhatsApp ───────────────────────────────
+//
+// POST /whatsapp/message/send  { phone, template_name, variables[], contact_name?, from_phone_number? }
+// (docs.vambe.me → "Send a template message"). Una plantilla es lo único que WhatsApp deja mandar a
+// alguien que no escribió en las últimas 24 h, que es el caso de un paciente nuevo. Las variables
+// van en el orden de posición de la plantilla aprobada en Vambe/Meta.
+//
+// Devuelve lo que responda Vambe (trae messageId cuando el mensaje queda en cola). Lanza error con el
+// motivo si Vambe lo rechaza (TEMPLATE_NOT_FOUND, INVALID_PHONE_NUMBER, 429…).
+export async function enviarPlantillaWhatsApp({ phone, templateName, variables, contactName }) {
+  if (!process.env.VAMBE_API_KEY) throw new Error('[Vambe] Falta VAMBE_API_KEY');
+  if (!templateName) throw new Error('[Vambe] Falta el nombre de la plantilla');
+
+  const body = {
+    phone,
+    template_name: templateName,
+    variables: (variables || []).map(v => String(v ?? '')),
+    from_phone_number: process.env.VAMBE_CHANNEL_PHONE || undefined,
+    contact_name: contactName || undefined,
+    meta_data: { source: 'armador-protocolo' },
+  };
+
+  const res = await fetch(`${VAMBE_API_URL}/whatsapp/message/send`, {
+    method: 'POST',
+    headers: getHeaders(),
+    body: JSON.stringify(body),
+  });
+
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) {
+    const e = new Error(`[Vambe] envío falló [${res.status}]: ${JSON.stringify(data)}`);
+    e.status = res.status;
+    e.vambe = data;
+    throw e;
+  }
+  return data;
+}

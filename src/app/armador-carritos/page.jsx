@@ -765,6 +765,7 @@ function DraftView({ carrito, patientData, onPatientChange, customerId, protocol
   const [modalEfectivo, setModalEfectivo] = useState(false);
   const [checkoutUrl, setCheckoutUrl] = useState(null);
   const [whatsappUrl, setWhatsappUrl] = useState(null);
+  const [enviadoVambe, setEnviadoVambe] = useState(false); // el mensaje salió por Vambe, no por wa.me
   const [error, setError]             = useState(null);
   const [copied, setCopied]           = useState(false);
   const [avisoGuardado, setAvisoGuardado] = useState("");
@@ -1020,7 +1021,24 @@ function DraftView({ carrito, patientData, onPatientChange, customerId, protocol
       const mensaje = `${saludo} 🌿 Te comparto tu protocolo de suplementación personalizado:\n\n${url}\n\nCualquier duda, con gusto te ayudo.`;
       const wa = `https://wa.me/521${patientData.telefono}?text=${encodeURIComponent(mensaje)}`;
       setWhatsappUrl(wa);
-      window.open(wa, "_blank");
+      setEnviadoVambe(false);
+
+      // Envío automático por Vambe (plantilla aprobada). Apagado por defecto: solo con
+      // NEXT_PUBLIC_VAMBE_ENVIO=1 (y VAMBE_ENVIO_PROTOCOLO=1 en el servidor). No aplica al cobro propio
+      // de consultorio. Si Vambe falla o está apagado, se abre WhatsApp con el link como siempre.
+      let salioPorVambe = false;
+      if (process.env.NEXT_PUBLIC_VAMBE_ENVIO === "1" && !(puedeCobrar && enConsulta.length > 0)) {
+        try {
+          const rv = await fetch("/api/protocolo/enviar-whatsapp", {
+            method: "POST", headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ token: data.token }),
+          });
+          const dv = await rv.json();
+          salioPorVambe = !!(dv.ok && dv.enviado);
+        } catch { /* cae al link manual */ }
+      }
+      if (salioPorVambe) setEnviadoVambe(true);
+      else window.open(wa, "_blank");
     } catch (e) { setError(e.message); } finally { setLoading(false); }
   };
   const copy = () => { navigator.clipboard.writeText(checkoutUrl); setCopied(true); setTimeout(() => setCopied(false), 2200); };
@@ -1291,10 +1309,17 @@ function DraftView({ carrito, patientData, onPatientChange, customerId, protocol
           {checkoutUrl ? (
             <div className="bg-[#E6F4F8] border border-[#C2DFE8] rounded-xl p-4 space-y-3">
               <p className="text-[10px] font-extrabold uppercase tracking-widest text-[#1F8383]">Protocolo listo para enviar</p>
-              {/* Acción principal: WhatsApp */}
+              {enviadoVambe && (
+                <p className="text-xs font-semibold text-emerald-700 bg-emerald-50 border border-emerald-200 rounded-lg px-3 py-2">
+                  <Check size={12} className="inline -mt-0.5 mr-1" />Enviado por WhatsApp a {patientData.nombre?.trim() || "tu paciente"}.
+                </p>
+              )}
+              {/* Acción principal: WhatsApp (si ya salió por Vambe, queda para reenviar por tu cuenta) */}
               <button onClick={() => window.open(whatsappUrl, "_blank")}
-                className="w-full bg-[#25D366] text-white text-sm py-2.5 rounded-lg font-semibold hover:bg-[#1ebe5b] transition-colors flex items-center justify-center gap-2">
-                <MessageCircle size={15} /> Abrir WhatsApp
+                className={enviadoVambe
+                  ? "w-full border border-[#25D366] text-[#128C7E] bg-white text-sm py-2.5 rounded-lg font-semibold hover:bg-[#F0FBF4] transition-colors flex items-center justify-center gap-2"
+                  : "w-full bg-[#25D366] text-white text-sm py-2.5 rounded-lg font-semibold hover:bg-[#1ebe5b] transition-colors flex items-center justify-center gap-2"}>
+                <MessageCircle size={15} /> {enviadoVambe ? "Abrir WhatsApp por mi cuenta" : "Abrir WhatsApp"}
               </button>
               {/* Salida de emergencia, a propósito discreta: el camino bueno es
                   WhatsApp. Esto queda para cuando no se abre — pasa en laptops

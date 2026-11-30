@@ -187,7 +187,7 @@ const esc = (s) =>
 const nombrePropio = (s) =>
   String(s ?? "").trim().toLowerCase().replace(/(^|[\s'-])(\S)/g, (_, a, b) => a + b.toUpperCase());
 
-const primerNombre = (s) => nombrePropio(s).split(/\s+/)[0] || "";
+export const primerNombre = (s) => nombrePropio(s).split(/\s+/)[0] || "";
 
 const pesos = (n) => Number(n).toFixed(2);
 
@@ -274,7 +274,7 @@ async function fotoDeColeccion(collectionId) {
   }
 }
 
-async function datosDelProfesional(ownerId) {
+export async function datosDelProfesional(ownerId) {
   const id = Number(ownerId);
   if (!id) return {};
   const [{ data: afil }, { data: cita }] = await Promise.all([
