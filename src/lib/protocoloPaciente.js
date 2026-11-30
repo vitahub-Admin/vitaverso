@@ -16,6 +16,7 @@ import { supabase, shopifyAdmin, variantMeta } from "@/lib/customerSupplements";
 import { tomasDeDosage, totalTomas, momentosOrdenados, ETIQUETA_MOMENTO } from "@/lib/dosaje";
 import { ESTILOS, LOGO_SVG, SCRIPT } from "@/lib/protocoloPacienteBase";
 import { SCRIPT_PLAN } from "@/lib/protocoloPlanScript";
+import { ESTILOS_ESCRITORIO } from "@/lib/protocoloEscritorio";
 import { construirPermalink, validarVariantes } from "@/lib/permalinkCarrito";
 import { POST as crearSharecart } from "@/app/api/sharecart/checkout/route";
 
@@ -475,6 +476,9 @@ ${imgOg ? `<meta property="og:image" content="${esc(imgOg)}">
 <style>
 ${ESTILOS}
 </style>
+<style>
+${ESTILOS_ESCRITORIO}
+</style>
 </head>
 <body data-sref="${esc(d.ownerId)}" data-slug="${esc(d.slug)}" data-envio-gratis="${ENVIO_GRATIS_DESDE}">
 <div class="page">
@@ -503,7 +507,9 @@ ${tuDia(d.productos)}
   <h2>Tus productos</h2>
   <p class="sub">Con las indicaciones de ${esc(primerPro)}.</p>
   <div class="hint"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8v.01"/></svg><span>Ajusta los frascos y quita lo que no quieras o ya tengas en casa.</span></div>
+  <div class="prods">
 ${d.productos.map(tarjeta).join("\n")}
+  </div>
 ${d.notaGeneral ? `
   <h2>Nota de ${esc(primerPro)}</h2>
   <section class="note">
@@ -512,6 +518,7 @@ ${d.notaGeneral ? `
   </section>` : ""}
 
   <h2>Resumen</h2>
+  <div class="cierre">
   <section class="sum">
     <div class="row"><span id="s-cuenta"></span><b id="s-lista"></b></div>
     <div class="row save"><span>Ahorro de hoy</span><b id="s-ahorro"></b></div>
@@ -525,6 +532,7 @@ ${d.notaGeneral ? `
     <div><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>Productos originales</div>
     <div><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>Envío gratis desde $${ENVIO_GRATIS_DESDE} a todo México</div>
     <div><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>Pagas en vitahub.mx, con compra segura</div>
+  </div>
   </div>
 
   <p class="legal">Este protocolo es una recomendación personal de tu profesional de la salud. Los productos son suplementos alimenticios, no medicamentos. El consumo de estos productos es responsabilidad de quien los recomienda y de quien los usa.</p>
