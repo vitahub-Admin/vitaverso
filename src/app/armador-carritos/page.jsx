@@ -1096,6 +1096,15 @@ function DraftView({ carrito, patientData, onPatientChange, customerId, protocol
                       ${patientData.telefono.length === 10 ? "border-[#2BB9B8] bg-[#F4FAFB]" : "border-[#D0E4EC] focus:border-[#2BB9B8]"}`} />
                 </div>
               </div>
+
+              {/* Envío por WhatsApp (tarjeta): justo debajo del teléfono para no recorrer el panel.
+                  Hoy abre un link de wa.me; el envío automático por Vambe se conecta después. */}
+              {!checkoutUrl && (
+                <button onClick={iniciarEnvio} disabled={loading || carrito.length === 0}
+                  className="w-full bg-[#1b3f7a] text-white py-2.5 rounded-lg font-semibold text-xs disabled:opacity-50 hover:bg-[#162d60] transition-colors flex items-center justify-center gap-1.5">
+                  <MessageCircle size={13} /> {loading ? "Generando…" : "Enviar por WhatsApp"}
+                </button>
+              )}
             </div>
           </div>
 
@@ -1254,19 +1263,7 @@ function DraftView({ carrito, patientData, onPatientChange, customerId, protocol
                     </div>
                   )}
 
-                  {/* Tarjeta */}
-                  <div>
-                    <p className="text-[11px] font-bold text-[#1b3f7a] mb-1.5">Tarjeta</p>
-                    <button onClick={iniciarEnvio} disabled={loading || carrito.length === 0}
-                      className="w-full bg-[#1b3f7a] text-white py-2 rounded-lg font-semibold text-xs disabled:opacity-50 hover:bg-[#162d60] transition-colors flex items-center justify-center gap-1.5">
-                      <MessageCircle size={13} /> {loading ? "Generando…" : "Enviar por WhatsApp"}
-                    </button>
-                    {!patientData.telefono && (
-                      <p className="text-[10px] text-[#B0C8D4] mt-1.5 leading-tight">
-                        Ingresa el teléfono del paciente para enviar
-                      </p>
-                    )}
-                  </div>
+                  {/* La tarjeta (enviar por WhatsApp) vive ahora bajo el teléfono, en "Datos del paciente" */}
 
                   {/* Compra personal: el profesional se la paga a sí mismo, no se manda a ningún paciente */}
                   <div>
