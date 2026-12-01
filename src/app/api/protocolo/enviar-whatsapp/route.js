@@ -5,8 +5,9 @@
 // del servidor, así que esto no sirve para mandar mensajes ni links arbitrarios con nuestro número.
 //
 // Apagado por defecto: solo con VAMBE_ENVIO_PROTOCOLO=1 y VAMBE_TEMPLATE_PROTOCOLO=<nombre de la
-// plantilla>. La plantilla lleva tres variables, en este orden:
-//   {{1}} nombre del paciente · {{2}} nombre del profesional · {{3}} link del protocolo
+// plantilla>. La plantilla lleva cuatro valores en `variables`, en este orden:
+//   imagen del encabezado (foto del profesional) · {{1}} paciente · {{2}} profesional · slug del plan
+// (el botón de la plantilla es https://cart.vitahub.mx/{{1}}). Requiere el plan del paciente.
 //
 //   → { ok, enviado: true, messageId? }          mensaje en cola en Vambe
 //   → { ok: false, error, usarLinkManual: true }  el armador cae al link de wa.me de siempre
@@ -14,7 +15,6 @@
 import { NextResponse } from "next/server";
 import { supabase } from "@/lib/supabase";
 import { idDeSesion } from "@/lib/sesionWeb";
-import { construirPermalink } from "@/lib/permalinkCarrito";
 import { crearPlanDesdeSharecart, urlDeProtocolo, datosDelProfesional, primerNombre } from "@/lib/protocoloPaciente";
 import { enviarPlantillaWhatsApp } from "@/app/services/vambeService";
 
@@ -61,27 +61,23 @@ export async function POST(req) {
   }
 
   try {
-    // El link que recibe el paciente: la página del plan si está prendida; si no, el checkout directo
-    let link;
-    if (process.env.NEXT_PUBLIC_PLAN_PACIENTE === "1") {
-      const slug = await crearPlanDesdeSharecart(token);
-      link = slug ? urlDeProtocolo(slug) : null;
-    }
-    if (!link) {
-      link = construirPermalink({
-        items: carrito.items,
-        attributes: { specialist_ref: String(carrito.owner_id), share_cart: token },
-      });
-    }
-    if (!link) return falla("No se pudo armar el link del protocolo", 500);
+    // La plantilla lleva un botón con la URL https://cart.vitahub.mx/{{1}}: necesita el plan del paciente
+    const slug = await crearPlanDesdeSharecart(token);
+    if (!slug) return falla("No se pudo armar el plan del paciente", 500);
+    const link = urlDeProtocolo(slug);
 
     const pro = await datosDelProfesional(carrito.owner_id);
     const nombrePaciente = primerNombre(carrito.name || carrito.extra?.patient_info?.name) || "paciente";
+    // WhatsApp exige imagen en el encabezado: la foto del profesional o, si no tiene, el logo
+    const imagen = /^https:\/\//.test(pro?.foto || "")
+      ? pro.foto
+      : process.env.VAMBE_IMAGEN_RESPALDO || "https://pro.vitahub.mx/LOGO.png";
 
+    // Orden que exige Vambe para esta plantilla: imagen del encabezado, {{1}}, {{2}}, variable del botón
     const r = await enviarPlantillaWhatsApp({
       phone: telefono,
       templateName: process.env.VAMBE_TEMPLATE_PROTOCOLO,
-      variables: [nombrePaciente, pro?.nombre || "tu profesional", link],
+      variables: [imagen, nombrePaciente, pro?.nombre || "tu profesional", slug],
       contactName: carrito.name || undefined,
     });
 
