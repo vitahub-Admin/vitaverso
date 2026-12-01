@@ -23,6 +23,9 @@ const TEMPLATE_ID     = '1GSVCrUG51cXPWYCOBnxShA2eKF57MUpz_NkUh73Ty2I' // "Comod
 const TEMPLATE_TAB    = 'Comodin'  // tab de datos en la plantilla (se renombra al vendor)
 const VENDOR_COLS     = 19         // columnas A–S: incluye SKU, comision afiliado y fuente (sin specialist_ref)
 const VENDOR_EXTRA_HEADERS = ['SKU', 'comision afiliado', 'fuente'] // encabezados Q1:S1 en archivos de vendor
+// Vendors con su propio archivo armado a mano (You Matter pide la facturación por semana):
+// siguen en la hoja general, pero el modo separado no les toca el archivo
+const VENDORS_SIN_ARCHIVO = ['YOU MATTER']
 const MESES = ['ENERO', 'FEBRERO', 'MARZO', 'ABRIL', 'MAYO', 'JUNIO',
                'JULIO', 'AGOSTO', 'SEPTIEMBRE', 'OCTUBRE', 'NOVIEMBRE', 'DICIEMBRE']
 
@@ -204,6 +207,10 @@ async function runSeparado(rows, year, month) {
   // 3. Un archivo por vendor
   const resumen = []
   for (const [vendor, vendorRows] of [...porVendor.entries()].sort((a, b) => a[0].localeCompare(b[0]))) {
+    if (VENDORS_SIN_ARCHIVO.includes(vendor.toUpperCase())) {
+      console.log(`  ⏭  ${vendor} — se omite (lleva su facturación semanal aparte)`)
+      continue
+    }
     const fileName = `${vendor} - Facturacion ${mesLabel}`
 
     let fileId  = await findFileInFolder(drive, folderId, fileName)
