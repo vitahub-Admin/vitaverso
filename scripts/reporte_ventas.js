@@ -700,6 +700,12 @@ async function loadSkuToVariantMap(skus) {
   return result
 }
 
+// OJO: Supabase devuelve como máximo 1000 filas, así que esto trae solo las 1000 más nuevas
+// (de 4.495 al 1-dic-2026). NO paginar: el historial está incompleto (hubo cambios de % que no se
+// registraron) y los registros viejos de 2025 dan comisiones equivocadas. Comprobado el 1-dic-2026
+// contra lo pagado (point_transactions.metadata.breakdown): con el historial completo, 21 filas de
+// noviembre cambiaban y las 21 quedaban mal; con este tope coinciden con lo pagado.
+// Lo correcto a futuro es leer la comisión congelada del breakdown de cada orden.
 async function loadCommissionHistory() {
   const { data, error } = await supabase
     .from('product_commission_history')
@@ -957,6 +963,19 @@ async function main() {
       console.log(`\nContra la pestaña '${arg}' actual: +${diff.agregadas.length} filas / -${diff.quitadas.length} filas`)
       console.table(Object.entries(porVendor).map(([vendor, o]) => ({ vendor, ...o, neto_mas: +o.neto_mas.toFixed(2), neto_menos: +o.neto_menos.toFixed(2) })))
       const ver = (t, l) => { console.log(t); console.table(l.slice(0, 40).map(r => ({ orden: r[0], vendor: r[5], sku: r[16], precio: r[8], cant: r[9], neto: r[15], fecha: r[12] }))) }
+      // Misma fila (orden+SKU+cantidad+precio) pero con otra comisión (col K)
+      const cambiosCom = []
+      for (const [k, v] of ahora) {
+        const prevs = antes.get(k) || []
+        v.forEach((r, i) => { const p = prevs[i]; if (p && num(p[10]) !== num(r[10])) cambiosCom.push({ orden: r[0], vendor: r[5], sku: r[16], precio: num(r[8]), cant: num(r[9]), com_antes: num(p[10]), com_ahora: num(r[10]), neto_dif: +(num(r[8]) * num(r[9]) * (num(p[10]) - num(r[10])) / 100).toFixed(2) }) })
+      }
+      console.log(`\nFilas con otra comisión: ${cambiosCom.length}`)
+      if (cambiosCom.length) {
+        const porV = {}
+        for (const c of cambiosCom) { const o = (porV[c.vendor || 'SIN VENDOR'] ||= { filas: 0, neto_dif: 0 }); o.filas++; o.neto_dif += c.neto_dif }
+        console.table(Object.entries(porV).map(([vendor, o]) => ({ vendor, filas: o.filas, neto_dif: +o.neto_dif.toFixed(2) })))
+        console.table(cambiosCom.slice(0, 40))
+      }
       if (diff.quitadas.length) ver('Filas que ya no estarían:', diff.quitadas)
       ver('Filas nuevas:', diff.agregadas)
     } catch (e) { console.log('No se pudo comparar con la pestaña actual:', e.message) }
