@@ -922,23 +922,29 @@ function DraftView({ carrito, patientData, onPatientChange, customerId, protocol
     } catch (e) { setError(e.message); } finally { setLoading(false); }
   };
 
-  const handleCheckout = async () => {
+  // ¿Hay un teléfono completo? Con él se envía directo por WhatsApp; sin él solo se genera el link para copiar.
+  const telefonoOk = patientData.telefono.replace(/\D/g, "").length === 10;
+  const generarLink = () => handleCheckout({ soloLink: true });
+
+  // { soloLink: true }: arma el protocolo y deja el link listo para copiar, sin teléfono y sin abrir ni mandar WhatsApp.
+  const handleCheckout = async (opciones) => {
+    const soloLink = opciones?.soloLink === true;
     // Sin especialista identificado no se genera el protocolo: un carrito sin
     // owner_id no se puede atribuir y la venta queda sin comisión (caso #ORDVHMX17451).
     if (!customerId) {
       setErrorEnvio("Tu sesión expiró. Vuelve a iniciar sesión para enviar el protocolo — sin esto la venta no queda registrada a tu nombre.");
       return;
     }
-    // Teléfono requerido para enviar por WhatsApp
-    if (!patientData.telefono || patientData.telefono.replace(/\D/g, "").length < 10) {
+    // Teléfono requerido solo para enviar por WhatsApp
+    if (!soloLink && !telefonoOk) {
       setErrorEnvio("Ingresa el teléfono del paciente (10 dígitos) para enviar por WhatsApp");
       return;
     }
     setLoading(true); setError(null); setErrorEnvio(null);
     // Formato canónico de paciente — el mismo que usan los sharecarts de Shopify:
-    // claves name/phone, teléfono siempre con prefijo +521
+    // claves name/phone, teléfono siempre con prefijo +521 (si no está completo no se guarda)
     const patientName  = patientData.nombre?.trim() || "";
-    const patientPhone = patientData.telefono ? `+521${patientData.telefono}` : "";
+    const patientPhone = telefonoOk ? `+521${patientData.telefono}` : "";
     try {
       const res  = await fetch("/api/sharecart/checkout", {
         method: "POST", headers: { "Content-Type": "application/json" },
@@ -1017,6 +1023,7 @@ function DraftView({ carrito, patientData, onPatientChange, customerId, protocol
       }
 
       setCheckoutUrl(url);
+      if (soloLink) { setWhatsappUrl(null); setEnviadoVambe(false); return; }
       // Componer y abrir WhatsApp automáticamente
       const saludo  = patientName ? `¡Hola ${patientName}!` : "¡Hola!";
       const mensaje = `${saludo} 🌿 Te comparto tu protocolo de suplementación personalizado:\n\n${url}\n\nCualquier duda, con gusto te ayudo.`;
@@ -1118,12 +1125,22 @@ function DraftView({ carrito, patientData, onPatientChange, customerId, protocol
 
               {/* Envío por WhatsApp (tarjeta): justo debajo del teléfono para no recorrer el panel.
                   Hoy abre un link de wa.me; el envío automático por Vambe se conecta después. */}
-              {!checkoutUrl && (
+              {!checkoutUrl && (telefonoOk ? (
                 <button onClick={iniciarEnvio} disabled={loading || carrito.length === 0}
                   className="w-full bg-[#1b3f7a] text-white py-2.5 rounded-lg font-semibold text-xs disabled:opacity-50 hover:bg-[#162d60] transition-colors flex items-center justify-center gap-1.5">
                   <MessageCircle size={13} /> {loading ? "Generando…" : "Enviar por WhatsApp"}
                 </button>
-              )}
+              ) : (
+                <>
+                  <button onClick={generarLink} disabled={loading || carrito.length === 0}
+                    className="w-full bg-[#1b3f7a] text-white py-2.5 rounded-lg font-semibold text-xs disabled:opacity-50 hover:bg-[#162d60] transition-colors flex items-center justify-center gap-1.5">
+                    <LinkIcon size={13} /> {loading ? "Generando…" : "Generar link para copiar"}
+                  </button>
+                  <p className="text-[10px] text-[#8AAAB8] leading-snug">
+                    Con el teléfono del paciente también puedes enviarlo directo por WhatsApp.
+                  </p>
+                </>
+              ))}
               {errorEnvio && <p role="alert" className="text-red-500 text-xs leading-snug">{errorEnvio}</p>}
             </div>
           </div>
@@ -1317,19 +1334,29 @@ function DraftView({ carrito, patientData, onPatientChange, customerId, protocol
                 </p>
               )}
               {/* Acción principal: WhatsApp (si ya salió por Vambe, queda para reenviar por tu cuenta) */}
-              <button onClick={() => window.open(whatsappUrl, "_blank")}
-                className={enviadoVambe
-                  ? "w-full border border-[#25D366] text-[#128C7E] bg-white text-sm py-2.5 rounded-lg font-semibold hover:bg-[#F0FBF4] transition-colors flex items-center justify-center gap-2"
-                  : "w-full bg-[#25D366] text-white text-sm py-2.5 rounded-lg font-semibold hover:bg-[#1ebe5b] transition-colors flex items-center justify-center gap-2"}>
-                <MessageCircle size={15} /> {enviadoVambe ? "Abrir WhatsApp por mi cuenta" : "Abrir WhatsApp"}
-              </button>
-              {/* Salida de emergencia, a propósito discreta: el camino bueno es
-                  WhatsApp. Esto queda para cuando no se abre — pasa en laptops
-                  sin la sesión de WhatsApp Web vinculada. Sin PDF: la receta le
-                  llega a la paciente por mail cuando compra. */}
-              <button onClick={copy} className="w-full text-[#1F8383] text-xs font-medium hover:underline transition-colors">
-                {copied ? "¡Copiado!" : "¿No se abrió? Copiar link"}
-              </button>
+              {whatsappUrl ? (
+                <>
+                  <button onClick={() => window.open(whatsappUrl, "_blank")}
+                    className={enviadoVambe
+                      ? "w-full border border-[#25D366] text-[#128C7E] bg-white text-sm py-2.5 rounded-lg font-semibold hover:bg-[#F0FBF4] transition-colors flex items-center justify-center gap-2"
+                      : "w-full bg-[#25D366] text-white text-sm py-2.5 rounded-lg font-semibold hover:bg-[#1ebe5b] transition-colors flex items-center justify-center gap-2"}>
+                    <MessageCircle size={15} /> {enviadoVambe ? "Abrir WhatsApp por mi cuenta" : "Abrir WhatsApp"}
+                  </button>
+                  {/* Salida de emergencia, a propósito discreta: el camino bueno es
+                      WhatsApp. Esto queda para cuando no se abre — pasa en laptops
+                      sin la sesión de WhatsApp Web vinculada. Sin PDF: la receta le
+                      llega a la paciente por mail cuando compra. */}
+                  <button onClick={copy} className="w-full text-[#1F8383] text-xs font-medium hover:underline transition-colors">
+                    {copied ? "¡Copiado!" : "¿No se abrió? Copiar link"}
+                  </button>
+                </>
+              ) : (
+                /* Sin teléfono: el link es la acción principal, para pegarlo donde el profesional quiera */
+                <button onClick={copy}
+                  className="w-full bg-[#1b3f7a] text-white text-sm py-2.5 rounded-lg font-semibold hover:bg-[#162d60] transition-colors flex items-center justify-center gap-2">
+                  {copied ? <Check size={15} /> : <LinkIcon size={15} />} {copied ? "¡Copiado!" : "Copiar link"}
+                </button>
+              )}
 
               {/* Guardar como plantilla — solo si el protocolo tiene cuerpo y
                   no vino ya de una plantilla */}
