@@ -767,6 +767,7 @@ function DraftView({ carrito, patientData, onPatientChange, customerId, protocol
   const [whatsappUrl, setWhatsappUrl] = useState(null);
   const [enviadoVambe, setEnviadoVambe] = useState(false); // el mensaje salió por Vambe, no por wa.me
   const [error, setError]             = useState(null);
+  const [errorEnvio, setErrorEnvio]   = useState(null); // avisos del botón "Enviar por WhatsApp", se muestran debajo de él
   const [copied, setCopied]           = useState(false);
   const [avisoGuardado, setAvisoGuardado] = useState("");
   const [nombrePlantilla, setNombrePlantilla] = useState("");
@@ -925,15 +926,15 @@ function DraftView({ carrito, patientData, onPatientChange, customerId, protocol
     // Sin especialista identificado no se genera el protocolo: un carrito sin
     // owner_id no se puede atribuir y la venta queda sin comisión (caso #ORDVHMX17451).
     if (!customerId) {
-      setError("Tu sesión expiró. Vuelve a iniciar sesión para enviar el protocolo — sin esto la venta no queda registrada a tu nombre.");
+      setErrorEnvio("Tu sesión expiró. Vuelve a iniciar sesión para enviar el protocolo — sin esto la venta no queda registrada a tu nombre.");
       return;
     }
     // Teléfono requerido para enviar por WhatsApp
     if (!patientData.telefono || patientData.telefono.replace(/\D/g, "").length < 10) {
-      setError("Ingresa el teléfono del paciente (10 dígitos) para enviar por WhatsApp");
+      setErrorEnvio("Ingresa el teléfono del paciente (10 dígitos) para enviar por WhatsApp");
       return;
     }
-    setLoading(true); setError(null);
+    setLoading(true); setError(null); setErrorEnvio(null);
     // Formato canónico de paciente — el mismo que usan los sharecarts de Shopify:
     // claves name/phone, teléfono siempre con prefijo +521
     const patientName  = patientData.nombre?.trim() || "";
@@ -1039,9 +1040,9 @@ function DraftView({ carrito, patientData, onPatientChange, customerId, protocol
       }
       if (salioPorVambe) setEnviadoVambe(true);
       else window.open(wa, "_blank");
-    } catch (e) { setError(e.message); } finally { setLoading(false); }
+    } catch (e) { setErrorEnvio(e.message); } finally { setLoading(false); }
   };
-  const copy = () => { navigator.clipboard.writeText(checkoutUrl); setCopied(true); setTimeout(() => setCopied(false), 2200); };
+  const copy =() => { navigator.clipboard.writeText(checkoutUrl); setCopied(true); setTimeout(() => setCopied(false), 2200); };
 
   return (
     <div className="max-w-[960px] mx-auto px-4 sm:px-6 py-6">
@@ -1109,7 +1110,7 @@ function DraftView({ carrito, patientData, onPatientChange, customerId, protocol
                 <div className="flex gap-2">
                   <span className="text-xs font-bold text-[#1F8383] bg-[#E6F4F8] border border-[#C2DFE8] rounded-lg px-2.5 py-2.5 shrink-0">+521</span>
                   <input type="tel" placeholder="5512345678" maxLength={10}
-                    value={patientData.telefono} onChange={e => onPatientChange({ ...patientData, telefono: e.target.value.replace(/\D/g, "").slice(0, 10) })}
+                    value={patientData.telefono} onChange={e => { setErrorEnvio(null); onPatientChange({ ...patientData, telefono: e.target.value.replace(/\D/g, "").slice(0, 10) }); }}
                     className={`flex-1 border rounded-lg px-3 py-2.5 text-sm focus:outline-none transition-colors
                       ${patientData.telefono.length === 10 ? "border-[#2BB9B8] bg-[#F4FAFB]" : "border-[#D0E4EC] focus:border-[#2BB9B8]"}`} />
                 </div>
@@ -1123,6 +1124,7 @@ function DraftView({ carrito, patientData, onPatientChange, customerId, protocol
                   <MessageCircle size={13} /> {loading ? "Generando…" : "Enviar por WhatsApp"}
                 </button>
               )}
+              {errorEnvio && <p role="alert" className="text-red-500 text-xs leading-snug">{errorEnvio}</p>}
             </div>
           </div>
 
