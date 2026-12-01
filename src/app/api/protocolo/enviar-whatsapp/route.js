@@ -67,11 +67,12 @@ export async function POST(req) {
     const link = urlDeProtocolo(slug);
 
     const pro = await datosDelProfesional(carrito.owner_id);
-    const nombrePaciente = primerNombre(carrito.name || carrito.extra?.patient_info?.name) || "paciente";
-    // WhatsApp exige imagen en el encabezado: la foto del profesional o, si no tiene, el logo
+    // Sin nombre, el saludo queda "Hola ¿cómo estás?"
+    const nombrePaciente = primerNombre(carrito.name || carrito.extra?.patient_info?.name) || "¿cómo estás?";
+    // WhatsApp exige imagen en el encabezado: la foto del profesional (o la de su colección) o, si no hay, la V
     const imagen = /^https:\/\//.test(pro?.foto || "")
       ? pro.foto
-      : process.env.VAMBE_IMAGEN_RESPALDO || "https://pro.vitahub.mx/LOGO.png";
+      : "https://pro.vitahub.mx/V.png";
 
     // Orden que exige Vambe para esta plantilla: imagen del encabezado, {{1}}, {{2}}, variable del botón
     const r = await enviarPlantillaWhatsApp({
