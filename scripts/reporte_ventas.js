@@ -438,6 +438,83 @@ async function shopifySkuLookup(skus) {
   return result
 }
 
+// ── Ventas de consultorio ─────────────────────────────────────
+// Lo que el profesional entrega en mano se cobra por el checkout de Shopify como una
+// línea libre (sin SKU, sin vendor, "EN CONSULTORIO · NO PREPARAR"), así que la
+// liquidación la descartaba. Lo que sí se envía llega con SKU y ya se contaba.
+// El detalle de lo entregado en mano (SKU, unidades, precio y comisión al momento de
+// la venta) está en local_orders.items; payment_id = "shopify_<id de la orden>".
+
+async function cargarConsultorio(orders) {
+  const porOrden = {}
+  const ids = orders.map(o => `shopify_${o.id}`)
+  for (let i = 0; i < ids.length; i += 100) {
+    const { data, error } = await supabase
+      .from('local_orders')
+      .select('owner_id, items, payment_id')
+      .eq('estado', 'pagado')
+      .in('payment_id', ids.slice(i, i + 100))
+    if (error) throw new Error(`local_orders: ${error.message}`)
+    for (const lo of data || []) porOrden[lo.payment_id.replace('shopify_', '')] = lo
+  }
+
+  // Las ventas anteriores a noviembre se guardaron sin SKU en items: se busca por variant_id
+  const sinSku = new Set()
+  for (const lo of Object.values(porOrden)) {
+    for (const i of lo.items || []) if (!i.sku && i.variant_id) sinSku.add(Number(i.variant_id))
+  }
+  if (sinSku.size) {
+    const skuDe = {}
+    const lista = [...sinSku]
+    for (let i = 0; i < lista.length; i += 200) {
+      const { data } = await supabase.from('product_catalog').select('variant_id, sku').in('variant_id', lista.slice(i, i + 200))
+      for (const r of data || []) if (r.sku) skuDe[Number(r.variant_id)] = r.sku
+    }
+    let sinResolver = 0
+    for (const lo of Object.values(porOrden)) {
+      for (const i of lo.items || []) {
+        if (i.sku || !i.variant_id) continue
+        if (skuDe[Number(i.variant_id)]) i.sku = skuDe[Number(i.variant_id)]
+        else sinResolver++
+      }
+    }
+    if (sinResolver) console.log(`  ⚠ ${sinResolver} líneas de consultorio sin SKU en el catálogo (no se incluyen)`)
+  }
+  return porOrden
+}
+
+// Quita las líneas libres de consultorio y mete en su lugar las unidades entregadas en
+// mano con su SKU. Si la orden no trae specialist_ref, se usa el dueño de la venta.
+function aplicarConsultorio(orders, porOrden) {
+  let ordenes = 0, lineas = 0
+  for (const order of orders) {
+    const lo = porOrden[String(order.id)]
+    if (!lo) continue
+    const enMano = (lo.items || []).filter(i => Number(i.mano_qty) > 0 && i.sku)
+    if (!enMano.length) continue
+
+    const esLibre = l => !l.sku && (l.properties || []).some(p => /consultorio/i.test(String(p.value || '')))
+    order.line_items = (order.line_items || []).filter(l => !esLibre(l))
+    for (const i of enMano) {
+      order.line_items.push({
+        sku: i.sku, title: i.title, name: i.title,
+        quantity: Number(i.mano_qty), price: Number(i.price),
+        _consultorio: true,
+        _comision: i.commission_percent != null ? Number(i.commission_percent) : null,
+      })
+      lineas++
+    }
+    if (!(order.note_attributes || []).some(a => a.name === 'specialist_ref' && a.value && a.value !== '0000')) {
+      order.note_attributes = [
+        ...(order.note_attributes || []).filter(a => a.name !== 'specialist_ref'),
+        { name: 'specialist_ref', value: String(lo.owner_id) },
+      ]
+    }
+    ordenes++
+  }
+  return { ordenes, lineas }
+}
+
 // ── Cart logic (Shopify) ──────────────────────────────────────
 
 function calcCartFields(lineItems) {
@@ -446,13 +523,20 @@ function calcCartFields(lineItems) {
   const vendors = new Set(lineItems.map(i => i.vendor).filter(Boolean))
   const tipoCarrito = vendors.size <= 1 ? 'Propio' : 'Compartido'
 
+  // Lo entregado en consultorio no se envía: no lleva guía ni extra, y no cuenta para
+  // saber si el envío llega al mínimo (eso depende solo de lo que sí se manda).
+  const subtotalEnvio = lineItems
+    .filter(i => !i._consultorio)
+    .reduce((s, i) => s + Number(i.price) * Number(i.quantity), 0)
+
   const vendorSeen = new Set()
   const guiaExtra = lineItems.map(item => {
+    if (item._consultorio) return [0, 0]
     const qty   = Number(item.quantity)
     const price = Number(item.price)
     const v     = item.vendor || ''
 
-    if (subtotal < 599) return [0, 0]
+    if (subtotalEnvio < 599) return [0, 0]
     if (price < 599)    return [0, 20 * qty]
 
     if (!vendorSeen.has(v)) {
@@ -558,7 +642,9 @@ function transformShopify(orders, skuData, targetYear, targetMonth, skuToVariant
     const esAfiliado    = !!(specialistRef && specialistRef !== '0000')
     const tipoVenta     = esAfiliado ? 'Afiliado' : 'marketplace'
 
+    // Lo entregado en consultorio no trae vendor en la orden: se toma del producto
     const lineItems = (order.line_items || []).filter(i => i.sku && !i.gift_card)
+      .map(i => i._consultorio ? { ...i, vendor: skuData[(i.sku || '').trim().toUpperCase()]?.vendor || '' } : i)
     if (!lineItems.length) continue
 
     const { guiaExtra, tipoCarrito, tamano } = calcCartFields(lineItems)
@@ -571,8 +657,9 @@ function transformShopify(orders, skuData, targetYear, targetMonth, skuToVariant
       const info   = skuData[sku] || {}
 
       const histComm     = getHistComm(sku, orderDate, skuToVariant, history)
-      const comisionAfil = esAfiliado ? (histComm !== null ? histComm : Number(info.comision_afiliado || 0)) : 0
-      const sinHistorial = esAfiliado && histComm === null && comisionAfil > 0
+      // Consultorio: la comisión es la que quedó congelada en la venta
+      const comisionAfil = esAfiliado ? (item._comision != null ? item._comision : (histComm !== null ? histComm : Number(info.comision_afiliado || 0))) : 0
+      const sinHistorial = esAfiliado && item._comision == null && histComm === null && comisionAfil > 0
       const comision     = 20 + comisionAfil
 
       const ventaMenosCom = Math.round(precio * qty * (1 - comision / 100) * 100) / 100
@@ -708,8 +795,8 @@ function transformShopifyAnnual(orders, skuData, skuToVariant, history) {
       const info   = skuData[sku] || {}
 
       const histComm       = getHistComm(sku, orderDate, skuToVariant, history)
-      const comisionAfil   = esAfiliado ? (histComm !== null ? histComm : Number(info.comision_afiliado || 0)) : 0
-      const sinHistorial   = esAfiliado && histComm === null && comisionAfil > 0
+      const comisionAfil   = esAfiliado ? (item._comision != null ? item._comision : (histComm !== null ? histComm : Number(info.comision_afiliado || 0))) : 0
+      const sinHistorial   = esAfiliado && item._comision == null && histComm === null && comisionAfil > 0
       const comision       = 20 + comisionAfil
 
       const ventaMenosCom  = Math.round(precio * qty * (1 - comision / 100) * 100) / 100
@@ -757,6 +844,10 @@ async function runAnnual(year) {
   console.log('Obteniendo órdenes Shopify...')
   const shopifyOrders = await getShopifyOrdersRange(dateMin, dateMax)
   console.log(`  ${shopifyOrders.length} órdenes Shopify`)
+
+  console.log('Agregando ventas de consultorio (local_orders)...')
+  const cons = aplicarConsultorio(shopifyOrders, await cargarConsultorio(shopifyOrders))
+  console.log(`  ${cons.ordenes} órdenes con entrega en consultorio → ${cons.lineas} líneas`)
 
   // SKUs únicos de ambas fuentes
   const allSkus = new Set()
@@ -817,6 +908,10 @@ async function main() {
   const shopifyOrders = await getShopifyOrders(year, month)
   console.log(`  ${shopifyOrders.length} órdenes Shopify`)
 
+  console.log('Agregando ventas de consultorio (local_orders)...')
+  const cons = aplicarConsultorio(shopifyOrders, await cargarConsultorio(shopifyOrders))
+  console.log(`  ${cons.ordenes} órdenes con entrega en consultorio → ${cons.lineas} líneas`)
+
   console.log('Enriqueciendo SKUs con Shopify GraphQL...')
   const allSkus = new Set()
   for (const o of tiktokOrders)  for (const p of o.products  || []) if (p.sku) allSkus.add(p.sku.trim().toUpperCase())
@@ -837,6 +932,36 @@ async function main() {
   const shopifyRows = transformShopify(shopifyOrders, skuData, year, month, skuToVariant, history)
   const rows = [...tiktokRows, ...shopifyRows].sort((a, b) => parseDMY(a[12]) - parseDMY(b[12]))
   console.log(`  TikTok: ${tiktokRows.length} | Shopify: ${shopifyRows.length} | Total: ${rows.length}`)
+
+  // DRY_RUN=1: arma todo pero no escribe en Sheets ni en Drive (para revisar antes)
+  if (process.env.DRY_RUN === '1') {
+    const nCons = shopifyOrders.reduce((s, o) => s + (o.line_items || []).filter(l => l._consultorio).length, 0)
+    console.log(`DRY_RUN: no se escribió nada. Filas: ${rows.length} (de consultorio: ${nCons})`)
+    const muestra = rows.filter(r => shopifyOrders.some(o => o.name === r[0] && (o.line_items || []).some(l => l._consultorio && (l.sku || '').trim().toUpperCase() === r[16])))
+    console.table(muestra.slice(0, 8).map(r => ({ orden: r[0], tipo: r[2], vendor: r[5], sku: r[16], precio: r[8], cant: r[9], comision: r[10], neto: r[15], comAfil: r[17], ref: r[19] })))
+
+    // Compara contra lo que ya hay en la pestaña del mes (solo lectura): qué filas se agregan o se quitan, por vendor
+    try {
+      const sheets = google.sheets({ version: 'v4', auth: getAuth() })
+      const prev = (await sheets.spreadsheets.values.get({ spreadsheetId: SHEET_ID, range: `${arg}!A:T` })).data.values || []
+      const num = x => Number(String(x ?? '').replace(/[^0-9.-]/g, '')) || 0
+      const key = r => `${String(r[0]).trim()}|${String(r[16] || '').trim().toUpperCase()}|${num(r[9])}|${num(r[8]).toFixed(2)}`
+      const mapa = filas => { const m = new Map(); for (const r of filas) m.set(key(r), [...(m.get(key(r)) || []), r]); return m }
+      const antes = mapa(prev.slice(1).filter(r => r[0])), ahora = mapa(rows)
+      const diff = { agregadas: [], quitadas: [] }
+      for (const [k, v] of ahora) { const n = (antes.get(k) || []).length; if (v.length > n) diff.agregadas.push(...v.slice(n)) }
+      for (const [k, v] of antes) { const n = (ahora.get(k) || []).length; if (v.length > n) diff.quitadas.push(...v.slice(n)) }
+      const porVendor = {}
+      const suma = (lista, campo) => { for (const r of lista) { const v = String(r[5] || 'SIN VENDOR').trim(); const o = (porVendor[v] ||= { agregadas: 0, quitadas: 0, uds_mas: 0, neto_mas: 0, uds_menos: 0, neto_menos: 0 }); o[campo]++; if (campo === 'agregadas') { o.uds_mas += num(r[9]); o.neto_mas += num(r[15]) } else { o.uds_menos += num(r[9]); o.neto_menos += num(r[15]) } } }
+      suma(diff.agregadas, 'agregadas'); suma(diff.quitadas, 'quitadas')
+      console.log(`\nContra la pestaña '${arg}' actual: +${diff.agregadas.length} filas / -${diff.quitadas.length} filas`)
+      console.table(Object.entries(porVendor).map(([vendor, o]) => ({ vendor, ...o, neto_mas: +o.neto_mas.toFixed(2), neto_menos: +o.neto_menos.toFixed(2) })))
+      const ver = (t, l) => { console.log(t); console.table(l.slice(0, 40).map(r => ({ orden: r[0], vendor: r[5], sku: r[16], precio: r[8], cant: r[9], neto: r[15], fecha: r[12] }))) }
+      if (diff.quitadas.length) ver('Filas que ya no estarían:', diff.quitadas)
+      ver('Filas nuevas:', diff.agregadas)
+    } catch (e) { console.log('No se pudo comparar con la pestaña actual:', e.message) }
+    return
+  }
 
   console.log(`Escribiendo en Sheets tab '${arg}'...`)
   await writeToSheet(arg, rows)
