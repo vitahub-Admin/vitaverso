@@ -129,7 +129,8 @@ export async function enviarPlantillaWhatsApp({ phone, templateName, variables, 
     phone,
     template_name: templateName,
     variables: (variables || []).map(v => String(v ?? '')),
-    from_phone_number: process.env.VAMBE_CHANNEL_PHONE || undefined,
+    // Canal desde el que salen los protocolos; si no se define, el mismo de siempre (VAMBE_CHANNEL_PHONE)
+    from_phone_number: process.env.VAMBE_ENVIO_DESDE || process.env.VAMBE_CHANNEL_PHONE || undefined,
     contact_name: contactName || undefined,
     meta_data: { source: 'armador-protocolo' },
   };
