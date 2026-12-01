@@ -523,20 +523,15 @@ function calcCartFields(lineItems) {
   const vendors = new Set(lineItems.map(i => i.vendor).filter(Boolean))
   const tipoCarrito = vendors.size <= 1 ? 'Propio' : 'Compartido'
 
-  // Lo entregado en consultorio no se envía: no lleva guía ni extra, y no cuenta para
-  // saber si el envío llega al mínimo (eso depende solo de lo que sí se manda).
-  const subtotalEnvio = lineItems
-    .filter(i => !i._consultorio)
-    .reduce((s, i) => s + Number(i.price) * Number(i.quantity), 0)
-
+  // Lo entregado en consultorio lleva guía y extra con la misma regla que lo enviado:
+  // así se costea el envío del producto que se le manda al profesional para su consignación.
   const vendorSeen = new Set()
   const guiaExtra = lineItems.map(item => {
-    if (item._consultorio) return [0, 0]
     const qty   = Number(item.quantity)
     const price = Number(item.price)
     const v     = item.vendor || ''
 
-    if (subtotalEnvio < 599) return [0, 0]
+    if (subtotal < 599) return [0, 0]
     if (price < 599)    return [0, 20 * qty]
 
     if (!vendorSeen.has(v)) {
@@ -975,6 +970,19 @@ async function main() {
         for (const c of cambiosCom) { const o = (porV[c.vendor || 'SIN VENDOR'] ||= { filas: 0, neto_dif: 0 }); o.filas++; o.neto_dif += c.neto_dif }
         console.table(Object.entries(porV).map(([vendor, o]) => ({ vendor, filas: o.filas, neto_dif: +o.neto_dif.toFixed(2) })))
         console.table(cambiosCom.slice(0, 40))
+      }
+      // Misma fila pero con otra guía (col N) o extra (col O)
+      const cambiosEnvio = []
+      for (const [k, v] of ahora) {
+        const prevs = antes.get(k) || []
+        v.forEach((r, i) => { const p = prevs[i]; if (p && (num(p[13]) !== num(r[13]) || num(p[14]) !== num(r[14]))) cambiosEnvio.push({ orden: r[0], vendor: r[5], sku: r[16], precio: num(r[8]), cant: num(r[9]), guia_antes: num(p[13]), guia_ahora: num(r[13]), extra_antes: num(p[14]), extra_ahora: num(r[14]), neto_dif: -(num(r[13]) + num(r[14]) - num(p[13]) - num(p[14])) }) })
+      }
+      console.log(`\nFilas con otra guía/extra: ${cambiosEnvio.length}`)
+      if (cambiosEnvio.length) {
+        const porV = {}
+        for (const c of cambiosEnvio) { const o = (porV[c.vendor || 'SIN VENDOR'] ||= { filas: 0, neto_dif: 0 }); o.filas++; o.neto_dif += c.neto_dif }
+        console.table(Object.entries(porV).map(([vendor, o]) => ({ vendor, filas: o.filas, neto_dif: +o.neto_dif.toFixed(2) })))
+        console.table(cambiosEnvio.slice(0, 50))
       }
       if (diff.quitadas.length) ver('Filas que ya no estarían:', diff.quitadas)
       ver('Filas nuevas:', diff.agregadas)
