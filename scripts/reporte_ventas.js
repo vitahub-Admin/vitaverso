@@ -3,6 +3,10 @@
 // Uso: node scripts/reporte_ventas.js 2026-05          (mensual → tab "2026-05")
 //      node scripts/reporte_ventas.js 2026             (anual   → tab "2026-general", comisiones históricas)
 //      node scripts/reporte_ventas.js 2026-05 separado (mensual + archivos por vendor en Drive)
+//      node scripts/reporte_ventas.js 2026-11 separado consultorio-historico
+//           (además suma al final de cada archivo de vendor lo de consultorio de meses anteriores;
+//            se usó una vez en nov-2026 porque hasta octubre esas ventas no se liquidaban)
+// En los archivos de vendor, lo entregado en consultorio va al final con "consultorio" en la col T.
 
 import 'dotenv/config'
 import { google } from 'googleapis'
@@ -22,7 +26,8 @@ const DRIVE_FOLDER_ID = '1cny_6buu3YoDxDEoF7V5r8-sc1HT0_cY'   // carpeta "Factur
 const TEMPLATE_ID     = '1GSVCrUG51cXPWYCOBnxShA2eKF57MUpz_NkUh73Ty2I' // "Comodin - Facturación"
 const TEMPLATE_TAB    = 'Comodin'  // tab de datos en la plantilla (se renombra al vendor)
 const VENDOR_COLS     = 19         // columnas A–S: incluye SKU, comision afiliado y fuente (sin specialist_ref)
-const VENDOR_EXTRA_HEADERS = ['SKU', 'comision afiliado', 'fuente'] // encabezados Q1:S1 en archivos de vendor
+const VENDOR_EXTRA_HEADERS = ['SKU', 'comision afiliado', 'fuente', 'entrega'] // encabezados Q1:T1 en archivos de vendor
+const IDX_ENTREGA     = 20         // índice interno de la fila: 'consultorio' si se entregó en mano (col T del vendor)
 const MESES = ['ENERO', 'FEBRERO', 'MARZO', 'ABRIL', 'MAYO', 'JUNIO',
                'JULIO', 'AGOSTO', 'SEPTIEMBRE', 'OCTUBRE', 'NOVIEMBRE', 'DICIEMBRE']
 
@@ -81,7 +86,7 @@ async function writeToSheet(tabName, rows) {
   // Reemplazar columnas calculadas con fórmulas (fila 2 en adelante por el header)
   const rowsWithFormulas = rows.map((row, idx) => {
     const r = idx + 2
-    const r2 = [...row]
+    const r2 = row.slice(0, HEADERS.length) // la marca de entrega va solo a los archivos de vendor
     r2[11] = `=I${r}*J${r}*(1-K${r}/100)` // Venta menos comisión
     r2[15] = `=L${r}-N${r}-O${r}`          // Neto a liquidar
     return r2
@@ -146,7 +151,7 @@ async function conReintento(fn, intentos = 4) {
 async function writeVendorData(sheetsApi, spreadsheetId, tabName, rows) {
   await conReintento(() => sheetsApi.spreadsheets.values.clear({
     spreadsheetId,
-    range: `'${tabName}'!A2:S10000`,
+    range: `'${tabName}'!A2:T10000`,
   }))
 
   const values = rows.map((row, idx) => {
@@ -154,10 +159,11 @@ async function writeVendorData(sheetsApi, spreadsheetId, tabName, rows) {
     const r2 = row.slice(0, VENDOR_COLS)
     r2[11] = `=I${r}*J${r}*(1-K${r}/100)` // Venta menos comisión
     r2[15] = `=L${r}-N${r}-O${r}`          // Neto a liquidar
+    r2[19] = row[IDX_ENTREGA] || ''        // T: "consultorio" si se entregó en mano
     return r2
   })
 
-  // Encabezados Q-S + datos en una sola escritura (cuota: 60 writes/min)
+  // Encabezados Q-T + datos en una sola escritura (cuota: 60 writes/min)
   await conReintento(() => sheetsApi.spreadsheets.values.batchUpdate({
     spreadsheetId,
     requestBody: {
@@ -170,7 +176,9 @@ async function writeVendorData(sheetsApi, spreadsheetId, tabName, rows) {
   }))
 }
 
-async function runSeparado(rows, year, month) {
+// filasExtra: ventas de consultorio de meses anteriores que nunca se liquidaron (opción
+// "consultorio-historico"); van solo a los archivos de vendor, no a la hoja general.
+async function runSeparado(rows, year, month, filasExtra = []) {
   const auth      = getAuth()
   const drive     = google.drive({ version: 'v3', auth })
   const sheetsApi = google.sheets({ version: 'v4', auth })
@@ -179,10 +187,24 @@ async function runSeparado(rows, year, month) {
 
   console.log(`\n=== Modo separado: archivos por vendor (${mesLabel}) ===`)
 
+  // Lo de consultorio va al final de cada archivo, sin repetir ninguna línea
+  const claveFila = r => `${r[0]}|${r[16]}|${r[9]}|${r[8]}`
+  const vistas = new Set()
+  const normales = [], consultorio = []
+  let repetidas = 0
+  for (const r of [...rows, ...filasExtra]) {
+    if (r[IDX_ENTREGA] !== 'consultorio') { normales.push(r); continue }
+    if (vistas.has(claveFila(r))) { repetidas++; continue }
+    vistas.add(claveFila(r))
+    consultorio.push(r)
+  }
+  consultorio.sort((a, b) => parseDMY(a[12]) - parseDMY(b[12]))
+  console.log(`  Consultorio: ${consultorio.length} líneas al final de cada archivo (${filasExtra.length} de meses anteriores${repetidas ? `, ${repetidas} repetidas descartadas` : ''})`)
+
   // 1. Agrupar filas por vendor (col F, índice 5) — sin distinguir mayúsculas
   //    ("Vitaminate" y "VITAMINATE" son el mismo vendor; gana la grafía más frecuente)
   const grupos = new Map() // clave upper → { grafias: Map, rows: [] }
-  for (const row of rows) {
+  for (const row of [...normales, ...consultorio]) {
     const raw = (row[5] || '').toString().trim() || 'SIN VENDOR'
     const key = raw.toUpperCase()
     if (!grupos.has(key)) grupos.set(key, { grafias: new Map(), rows: [] })
@@ -632,8 +654,11 @@ function transformShopify(orders, skuData, targetYear, targetMonth, skuToVariant
 
   for (const order of orders) {
     const orderName = order.name || ''
-    const targetKey = `${targetYear}-${String(targetMonth).padStart(2, '0')}`
-    if (order.created_at.slice(0, 7) !== targetKey) continue
+    // Sin año/mes (consultorio histórico) no se filtra por mes
+    if (targetYear) {
+      const targetKey = `${targetYear}-${String(targetMonth).padStart(2, '0')}`
+      if (order.created_at.slice(0, 7) !== targetKey) continue
+    }
     const orderDate = order.created_at
     const fecha = fmtISO(orderDate)
 
@@ -676,11 +701,37 @@ function transformShopify(orders, skuData, targetYear, targetMonth, skuToVariant
         precio, qty, comision, ventaMenosCom,
         fecha, guia, extra, neto,
         sku, comisionAfilLabel, 'shopify', esAfiliado ? specialistRef : '',
+        item._consultorio ? 'consultorio' : '',
       ])
     })
   }
 
   return rows
+}
+
+// ── Consultorio de meses anteriores ───────────────────────────
+// Antes de nov-2026 la liquidación descartaba lo entregado en mano (línea libre sin SKU),
+// así que esas ventas nunca se liquidaron a los vendors. Trae las órdenes Shopify pagadas de
+// ventas de consultorio creadas antes del mes que se corre (sin pruebas: solo payment_id shopify_).
+async function getConsultorioAnterior(year, month) {
+  const inicioMes = `${year}-${String(month).padStart(2, '0')}-01T00:00:00Z`
+  const { data, error } = await supabase
+    .from('local_orders')
+    .select('payment_id')
+    .eq('estado', 'pagado')
+    .like('payment_id', 'shopify_%')
+  if (error) throw new Error(`local_orders: ${error.message}`)
+  const ids = (data || []).map(l => l.payment_id.replace('shopify_', ''))
+
+  const orders = []
+  for (let i = 0; i < ids.length; i += 100) {
+    const url = `https://${SHOPIFY_STORE}/admin/api/2025-01/orders.json?status=any&limit=250&ids=${ids.slice(i, i + 100).join(',')}`
+    const res = await fetch(url, { headers: { 'X-Shopify-Access-Token': SHOPIFY_TOKEN } })
+    const d = await res.json()
+    orders.push(...(d.orders || []))
+  }
+  // Mismo criterio de mes que transformShopify (created_at.slice(0, 7))
+  return orders.filter(o => !o.cancelled_at && o.financial_status === 'paid' && o.created_at.slice(0, 7) < inicioMes.slice(0, 7))
 }
 
 // ── Comisiones históricas (Supabase) ─────────────────────────
@@ -917,10 +968,20 @@ async function main() {
   const cons = aplicarConsultorio(shopifyOrders, await cargarConsultorio(shopifyOrders))
   console.log(`  ${cons.ordenes} órdenes con entrega en consultorio → ${cons.lineas} líneas`)
 
+  // "consultorio-historico": suma a los archivos de vendor lo de consultorio de meses anteriores
+  const conHistorico = process.argv.includes('consultorio-historico')
+  let anteriores = []
+  if (conHistorico) {
+    console.log('Consultorio de meses anteriores (nunca liquidado)...')
+    anteriores = await getConsultorioAnterior(year, month)
+    const c = aplicarConsultorio(anteriores, await cargarConsultorio(anteriores))
+    console.log(`  ${c.ordenes} órdenes → ${c.lineas} líneas`)
+  }
+
   console.log('Enriqueciendo SKUs con Shopify GraphQL...')
   const allSkus = new Set()
   for (const o of tiktokOrders)  for (const p of o.products  || []) if (p.sku) allSkus.add(p.sku.trim().toUpperCase())
-  for (const o of shopifyOrders) for (const i of o.line_items || []) if (i.sku) allSkus.add(i.sku.trim().toUpperCase())
+  for (const o of [...shopifyOrders, ...anteriores]) for (const i of o.line_items || []) if (i.sku) allSkus.add(i.sku.trim().toUpperCase())
   const skuData = await shopifySkuLookup(allSkus)
   console.log(`  ${Object.keys(skuData).length} SKUs enriquecidos`)
 
@@ -937,6 +998,14 @@ async function main() {
   const shopifyRows = transformShopify(shopifyOrders, skuData, year, month, skuToVariant, history)
   const rows = [...tiktokRows, ...shopifyRows].sort((a, b) => parseDMY(a[12]) - parseDMY(b[12]))
   console.log(`  TikTok: ${tiktokRows.length} | Shopify: ${shopifyRows.length} | Total: ${rows.length}`)
+
+  // Del histórico solo interesan las líneas entregadas en mano (lo enviado ya se liquidó en su mes)
+  const filasAnteriores = transformShopify(anteriores, skuData, null, null, skuToVariant, history)
+    .filter(r => r[IDX_ENTREGA] === 'consultorio')
+  if (conHistorico) {
+    console.log(`  Consultorio anterior: ${filasAnteriores.length} líneas`)
+    console.table(filasAnteriores.map(r => ({ orden: r[0], fecha: r[12], vendor: r[5], sku: r[16], precio: r[8], cant: r[9], comision: r[10], guia: r[13], extra: r[14], neto: r[15] })))
+  }
 
   // DRY_RUN=1: arma todo pero no escribe en Sheets ni en Drive (para revisar antes)
   if (process.env.DRY_RUN === '1') {
@@ -998,7 +1067,7 @@ async function main() {
   await writeToSheet(arg, rows)
 
   if (process.argv[3] === 'separado') {
-    await runSeparado(rows, year, month)
+    await runSeparado(rows, year, month, filasAnteriores)
   }
 
   console.log(`=== Listo ===`)
