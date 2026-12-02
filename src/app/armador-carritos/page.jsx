@@ -1136,9 +1136,15 @@ function DraftView({ carrito, patientData, onPatientChange, customerId, protocol
                     className="w-full bg-[#1b3f7a] text-white py-2.5 rounded-lg font-semibold text-xs disabled:opacity-50 hover:bg-[#162d60] transition-colors flex items-center justify-center gap-1.5">
                     <LinkIcon size={13} /> {loading ? "Generando…" : "Generar link para copiar"}
                   </button>
-                  <p className="text-[10px] text-[#8AAAB8] leading-snug">
-                    Con el teléfono del paciente también puedes enviarlo directo por WhatsApp.
-                  </p>
+                  {patientData.telefono.length > 0 ? (
+                    <p role="alert" className="text-xs font-semibold text-red-600 bg-red-50 border border-red-200 rounded-lg px-3 py-2 leading-snug">
+                      El teléfono debe tener 10 dígitos (te faltan {10 - patientData.telefono.length}) para enviarlo directo por WhatsApp. Si no, genera el link y cópialo.
+                    </p>
+                  ) : (
+                    <p className="text-xs font-medium text-[#1F8383] bg-[#E6F4F8] border border-[#C2DFE8] rounded-lg px-3 py-2 leading-snug">
+                      Escribe el teléfono del paciente para enviarlo directo por WhatsApp, o genera el link y cópialo.
+                    </p>
+                  )}
                 </>
               ))}
               {errorEnvio && <p role="alert" className="text-red-500 text-xs leading-snug">{errorEnvio}</p>}
