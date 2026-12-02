@@ -1132,10 +1132,7 @@ function DraftView({ carrito, patientData, onPatientChange, customerId, protocol
                 </button>
               ) : (
                 <>
-                  <button onClick={generarLink} disabled={loading || carrito.length === 0}
-                    className="w-full bg-[#1b3f7a] text-white py-2.5 rounded-lg font-semibold text-xs disabled:opacity-50 hover:bg-[#162d60] transition-colors flex items-center justify-center gap-1.5">
-                    <LinkIcon size={13} /> {loading ? "Generando…" : "Generar link para copiar"}
-                  </button>
+                  {/* El aviso va entre el teléfono y el botón, donde se lee antes de decidir */}
                   {patientData.telefono.length > 0 ? (
                     <p role="alert" className="text-xs font-semibold text-red-600 bg-red-50 border border-red-200 rounded-lg px-3 py-2 leading-snug">
                       El teléfono debe tener 10 dígitos (te faltan {10 - patientData.telefono.length}) para enviarlo directo por WhatsApp. Si no, genera el link y cópialo.
@@ -1145,6 +1142,10 @@ function DraftView({ carrito, patientData, onPatientChange, customerId, protocol
                       Escribe el teléfono del paciente para enviarlo directo por WhatsApp, o genera el link y cópialo.
                     </p>
                   )}
+                  <button onClick={generarLink} disabled={loading || carrito.length === 0}
+                    className="w-full bg-[#1b3f7a] text-white py-2.5 rounded-lg font-semibold text-xs disabled:opacity-50 hover:bg-[#162d60] transition-colors flex items-center justify-center gap-1.5">
+                    <LinkIcon size={13} /> {loading ? "Generando…" : "Generar link para copiar"}
+                  </button>
                 </>
               ))}
               {errorEnvio && <p role="alert" className="text-red-500 text-xs leading-snug">{errorEnvio}</p>}
