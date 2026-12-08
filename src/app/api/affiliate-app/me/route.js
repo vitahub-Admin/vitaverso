@@ -1,6 +1,7 @@
 import { createClient } from '@supabase/supabase-js';
 import { NextResponse } from 'next/server';
 import { verifyCustomerToken, unauthorized } from '@/lib/customerAppAuth';
+import { normalizaEstado } from '@/lib/estadosMexico';
 
 const supabase = createClient(
   process.env.NEXT_PUBLIC_SUPABASE_URL,
@@ -76,6 +77,16 @@ export async function PATCH(req) {
       { ok: false, error: 'La CLABE debe tener exactamente 18 dígitos' },
       { status: 400 }
     );
+  }
+
+  // El estado se guarda con el nombre canónico de los 32 estados, igual que en
+  // /api/affiliates/profile, para poder agrupar profesionales por región.
+  if ('state' in supabaseUpdates) {
+    const estado = normalizaEstado(supabaseUpdates.state);
+    if (!estado.ok) {
+      return NextResponse.json({ ok: false, error: estado.motivo }, { status: 400 });
+    }
+    supabaseUpdates.state = estado.estado;
   }
 
   const { data, error } = await supabase

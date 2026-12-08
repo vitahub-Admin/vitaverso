@@ -5,6 +5,7 @@ import Cookies from "js-cookie";
 import axios from "axios";
 import { RefreshCw, Info, CreditCard } from "lucide-react";
 import PageHeader from "../components/PageHeader";
+import { ESTADOS_MX, esEstadoCanonico } from "@/lib/estadosMexico";
 
 const CAMPOS_PUBLICOS = ["nombre","apellido","email","cedula","red_social","clabe","telefono","ciudad","estado","direccion"];
 
@@ -170,21 +171,44 @@ export default function PerfilAfiliado() {
                   <label className="text-[0.67rem] font-semibold tracking-widest uppercase text-gray-400">
                     {LABEL[key] || key.replace(/_/g, " ")}
                   </label>
-                  <input
-                    type="text"
-                    value={form[key] || ""}
-                    readOnly={key === "email"}
-                    onChange={e => handleChange(key, e.target.value)}
-                    placeholder={`Ingresa tu ${LABEL[key]?.toLowerCase() || key}`}
-                    className={`border rounded-xl px-3 py-2.5 text-sm outline-none transition ${
-                      key === "email"
-                        ? "bg-gray-50 text-gray-400 cursor-not-allowed border-gray-100"
-                        : "bg-white border-gray-200 focus:border-[#1b3f7a] focus:ring-2 focus:ring-[#1b3f7a]/10"
-                    }`}
-                  />
-                  {HINTS[key] && (
-                    <p className="text-[0.68rem] text-gray-400">{HINTS[key]}</p>
+                  {key === "estado" ? (
+                    <select
+                      value={form.estado || ""}
+                      onChange={e => handleChange("estado", e.target.value)}
+                      className="border rounded-xl px-3 py-2.5 text-sm outline-none transition bg-white border-gray-200 focus:border-[#1b3f7a] focus:ring-2 focus:ring-[#1b3f7a]/10"
+                    >
+                      <option value="">Selecciona tu estado</option>
+                      {/* Lo que ya estaba cargado y no coincide con la lista se
+                          muestra igual, para que la persona vea qué tiene y lo
+                          corrija en lugar de perderlo sin darse cuenta. */}
+                      {form.estado && !esEstadoCanonico(form.estado) && (
+                        <option value={form.estado}>{form.estado} — corregir</option>
+                      )}
+                      {ESTADOS_MX.map(estado => (
+                        <option key={estado} value={estado}>{estado}</option>
+                      ))}
+                    </select>
+                  ) : (
+                    <input
+                      type="text"
+                      value={form[key] || ""}
+                      readOnly={key === "email"}
+                      onChange={e => handleChange(key, e.target.value)}
+                      placeholder={`Ingresa tu ${LABEL[key]?.toLowerCase() || key}`}
+                      className={`border rounded-xl px-3 py-2.5 text-sm outline-none transition ${
+                        key === "email"
+                          ? "bg-gray-50 text-gray-400 cursor-not-allowed border-gray-100"
+                          : "bg-white border-gray-200 focus:border-[#1b3f7a] focus:ring-2 focus:ring-[#1b3f7a]/10"
+                      }`}
+                    />
                   )}
+                  {key === "estado" && form.estado && !esEstadoCanonico(form.estado) ? (
+                    <p className="text-[0.68rem] text-amber-600">
+                      Tu estado está escrito distinto a como lo usamos. Elígelo de la lista.
+                    </p>
+                  ) : HINTS[key] ? (
+                    <p className="text-[0.68rem] text-gray-400">{HINTS[key]}</p>
+                  ) : null}
                 </div>
               ))}
             </div>

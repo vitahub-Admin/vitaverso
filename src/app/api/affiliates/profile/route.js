@@ -1,6 +1,7 @@
 import { createClient } from '@supabase/supabase-js';
 import { NextResponse } from 'next/server';
 import { resolveCustomerId, unauthorized } from '@/lib/customerAppAuth';
+import { normalizaEstado } from '@/lib/estadosMexico';
 
 const supabase = createClient(
   process.env.NEXT_PUBLIC_SUPABASE_URL,
@@ -99,6 +100,17 @@ export async function PATCH(req) {
       return NextResponse.json({ success: false, message: 'La CLABE debe tener exactamente 18 dígitos numéricos' }, { status: 400 });
     }
 
+    // El editor web manda el estado desde un selector, pero la app publicada
+    // todavía lo tiene como texto libre: acá se resuelve al nombre canónico
+    // para que `affiliates.state` no se vuelva a ensuciar.
+    if ('state' in supabaseUpdates) {
+      const estado = normalizaEstado(supabaseUpdates.state);
+      if (!estado.ok) {
+        return NextResponse.json({ success: false, message: estado.motivo }, { status: 400 });
+      }
+      supabaseUpdates.state = estado.estado;
+    }
+
     const { data, error } = await supabase
       .from('affiliates')
       .update(supabaseUpdates)
@@ -112,13 +124,24 @@ export async function PATCH(req) {
       success: true,
       ok: true,
       message: 'Perfil actualizado correctamente',
+      // Mismo juego de campos que el GET: el editor hace setForm() con esta
+      // respuesta, así que si faltara alguno (ciudad, estado, dirección,
+      // cédula) desaparecería del formulario al guardar.
       data: {
-        nombre: data.first_name,
-        apellido: data.last_name,
-        email: data.email,
-        telefono: data.phone,
-        red_social: data.social_media,
-        clabe: data.clabe_interbancaria,
+        nombre: data.first_name || '',
+        apellido: data.last_name || '',
+        email: data.email || '',
+        telefono: data.phone || '',
+        red_social: data.social_media || '',
+        clabe: data.clabe_interbancaria || '',
+        direccion: data.address || '',
+        ciudad: data.city || '',
+        estado: data.state || '',
+        shopify_collection_id: data.shopify_collection_id || null,
+        profesion: data.profession || '',
+        cedula: data.cedula_profesional || '',
+        status: data.status || '',
+        email_verified: !!data.email_verified,
       },
     });
   } catch (error) {
