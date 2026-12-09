@@ -224,8 +224,16 @@ async function runSeparado(rows, year, month, filasExtra = []) {
   console.log(`  Carpeta "${mesLabel}" ${created ? 'creada' : 'reutilizada'}\n`)
 
   // 3. Un archivo por vendor
+  // You Matter nunca se deja fuera: se procesa SIEMPRE y al final. Si su archivo falla (lo rearman a
+  // mano con hojas semanales), por ir último no afecta a ningún otro vendor.
+  const esYouMatter = (v) => /^you\s*matter$/i.test(v.trim())
+  const orden = [...porVendor.entries()].sort((a, b) =>
+    (esYouMatter(a[0]) - esYouMatter(b[0])) || a[0].localeCompare(b[0]))
+
   const resumen = []
-  for (const [vendor, vendorRows] of [...porVendor.entries()].sort((a, b) => a[0].localeCompare(b[0]))) {
+  const fallos = []
+  for (const [vendor, vendorRows] of orden) {
+   try {
     const fileName = `${vendor} - Facturacion ${mesLabel}`
 
     let fileId  = await findFileInFolder(drive, folderId, fileName)
@@ -250,10 +258,10 @@ async function runSeparado(rows, year, month, filasExtra = []) {
     let tab = meta.data.sheets.find(s => s.properties.title.toUpperCase() === vendor.toUpperCase())
     if (!tab) {
       const comodin = meta.data.sheets.find(s => s.properties.title === TEMPLATE_TAB)
-      // Archivo rearmado a mano (p. ej. You Matter con sus hojas semanales): no se toca y se sigue
+      // Archivo rearmado a mano (p. ej. You Matter con sus hojas semanales): no hay dónde escribir.
+      // No se omite en silencio: se intenta y el fallo queda a la vista (ver el resumen al final).
       if (!comodin) {
-        console.log(`  ⏭  ${fileName} — sin tab "${vendor}" ni "${TEMPLATE_TAB}" (armado a mano), se omite`)
-        continue
+        throw new Error(`${fileName}: sin tab "${vendor}" ni "${TEMPLATE_TAB}" (armado a mano), no hay dónde escribir`)
       }
       await conReintento(() => sheetsApi.spreadsheets.batchUpdate({
         spreadsheetId: fileId,
@@ -273,9 +281,17 @@ async function runSeparado(rows, year, month, filasExtra = []) {
     resumen.push([vendor, vendorRows.length, accion])
     console.log(`  ✅ ${fileName} — ${vendorRows.length} filas (${accion})`)
     await sleep(1000)
+   } catch (err) {
+    fallos.push([vendor, err.message])
+    console.error(`  ❌ ${vendor} — ${err.message}`)
+   }
   }
 
   console.log(`\n=== Separado listo — ${resumen.length} archivos en https://drive.google.com/drive/folders/${folderId} ===`)
+  if (fallos.length) {
+    console.error(`  ❌ ${fallos.length} vendor(s) con error: ${fallos.map(f => f[0]).join(', ')}`)
+    process.exitCode = 1
+  }
   const sinVendor = porVendor.get('SIN VENDOR')
   if (sinVendor) console.log(`  ⚠️  ${sinVendor.length} filas SIN VENDOR — revisar caso por caso`)
 }
