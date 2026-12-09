@@ -1,6 +1,6 @@
 // POST /api/customer-app/vita/chat — chat con Vita, la guía de la app (ver src/lib/vitaChat.js)
 //   body: { pregunta, historial?: [{ rol: "cliente"|"vita", texto }] }
-//   → { ok, respuesta, acciones: [{ tipo, variantId? }] }
+//   → { ok, respuesta, acciones: [{ tipo, variantId? }], productos: [tarjetas del catálogo] }
 import { NextResponse } from "next/server";
 import { verifyAppCustomerToken, unauthorized } from "@/lib/customerAppAuth";
 import { getAppUser } from "@/lib/customerSupplements";
@@ -36,8 +36,8 @@ export async function POST(req) {
     }
 
     const historial = Array.isArray(body.historial) ? body.historial : [];
-    const { respuesta, acciones } = await responderVita({ user, pregunta, historial });
-    return NextResponse.json({ ok: true, respuesta, acciones });
+    const { respuesta, acciones, productos } = await responderVita({ user, pregunta, historial });
+    return NextResponse.json({ ok: true, respuesta, acciones, productos });
   } catch (err) {
     console.error("customer-app/vita/chat error:", err);
     return NextResponse.json({ ok: false, error: "Vita no pudo responder, inténtalo de nuevo" }, { status: 500 });
