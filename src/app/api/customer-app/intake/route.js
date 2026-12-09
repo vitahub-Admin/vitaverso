@@ -15,13 +15,13 @@
 import { NextResponse } from "next/server";
 import { verifyAppCustomerToken, unauthorized } from "@/lib/customerAppAuth";
 import { supabase, mxDate, addDays } from "@/lib/customerSupplements";
+import { seguimiento, marcas, computeStreak } from "@/lib/tomasCliente";
 import {
   HORA, MOMENTOS, NOMBRE_MOMENTO, momentoDe, slotsDe, agruparMarcas, evaluarDia, restarMinutos,
 } from "@/lib/tomas";
 
 const FECHA = /^\d{4}-\d{2}-\d{2}$/;
 const MES = /^\d{4}-\d{2}$/;
-const RACHA_MAX_DIAS = 120;
 const ORIGENES = ["app", "notificacion", "widget"];
 // Consejo de "te avisamos antes": con al menos estos días de datos y debajo de este %
 const CONSEJO_MIN_DIAS = 7;
@@ -32,46 +32,6 @@ function dayParam(value) {
   if (!FECHA.test(value ?? "")) return today;
   // Aceptamos ±1 día respecto a México (husos horarios del teléfono)
   return value >= addDays(today, -1) && value <= addDays(today, 1) ? value : today;
-}
-
-async function seguimiento(userId) {
-  const { data, error } = await supabase
-    .from("supplement_tracking")
-    .select("shopify_variant_id, start_date, end_date, reminder_times, product_title, custom_name, custom")
-    .eq("user_id", userId)
-    .eq("active", true)
-    .not("start_date", "is", null);
-  if (error) throw new Error(error.message);
-  return data ?? [];
-}
-
-async function marcas(userId, desde, hasta) {
-  let q = supabase.from("supplement_intake").select("*").eq("user_id", userId).gte("taken_date", desde);
-  if (hasta) q = q.lte("taken_date", hasta);
-  const { data, error } = await q;
-  if (error) throw new Error(error.message);
-  return data ?? [];
-}
-
-async function computeStreak(userId, today) {
-  const [rows, intakes] = await Promise.all([seguimiento(userId), marcas(userId, addDays(today, -RACHA_MAX_DIAS))]);
-  if (!rows.length) return 0;
-  const porDia = agruparMarcas(intakes);
-  const completo = (day) => {
-    const e = evaluarDia(rows, porDia.get(day), day);
-    return e ? e.done >= e.req : null;
-  };
-
-  let streak = 0;
-  let day = completo(today) ? today : addDays(today, -1);
-  for (let i = 0; i < RACHA_MAX_DIAS; i++) {
-    const c = completo(day);
-    if (c === false) break;
-    if (c === true) streak++;
-    else if (!rows.some((r) => r.start_date <= day)) break; // antes de empezar
-    day = addDays(day, -1);
-  }
-  return streak;
 }
 
 // ── Calendario del mes ───────────────────────────────────────────────────────
