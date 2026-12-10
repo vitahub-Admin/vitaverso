@@ -1,0 +1,262 @@
+<!DOCTYPE html>
+<html lang="es-MX">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Vita en Mi Vitahub</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Lato:wght@400;700;900&display=swap" rel="stylesheet">
+<style>
+/* VOICE  everyday product spec for a team to validate: calm, clear, warm
+   IDEA   the app's own "tomas del día" ring, with Vita sitting on the next dose
+   PICTURE the ring of three moments drawn large on navy, Vita glowing on the next arc, the three states beside it
+   COLOUR navy #0D2133 first band, white page; Vita teal #2BB9B8, amber #F0A23B, violet #5966D9 as working colours
+   TYPE   Lato 900 titles + Lato text, the app's typeface
+   LAYOUT laptop: title and summary left, ring right inside the navy band; phone: title, ring, states; then numbered-free sections */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0B1220);--card:light-dark(#F6F8FA,#151F31);--ink:light-dark(#14202E,#E6ECF5);--soft:light-dark(#5B6470,#9AA7BA);--line:light-dark(#E3E8EE,#243149);--navy:#0D2133;--teal:#2BB9B8;--tealink:light-dark(#11605F,#7FD6D5);--amber:#F0A23B;--amberink:light-dark(#8A3F00,#F5B76A);--violet:#5966D9;--tealbg:light-dark(#E9F7F7,#12292D);--amberbg:light-dark(#FFF4E6,#2A2014)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:72px}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.6 Lato,system-ui,sans-serif;overflow-x:clip}
+.band{padding-block:clamp(28px,4vw,60px);padding-left:max(5vw,16px);padding-right:max(5vw,16px)}
+.wrap{max-width:1100px;margin:0 auto}
+.hero{background:var(--navy);color:#fff}
+.hero .wrap{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);gap:clamp(20px,4vw,56px);align-items:center}
+h1{font-weight:900;font-size:clamp(34px,5vw,52px);line-height:1.05;letter-spacing:-.02em;margin:0 0 14px;text-wrap:balance}
+.lead{font-size:18px;color:#C9D5E2;margin:0 0 22px;max-width:34em}
+.states{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.st{background:#16304A;border-radius:16px;padding:14px 12px;display:flex;flex-direction:column;gap:6px}
+.st b{font-size:15px}
+.st span{font-size:13px;color:#B9C6D3;line-height:1.4}
+.dot{width:22px;height:22px;border-radius:50%;box-shadow:0 0 0 6px color-mix(in srgb,var(--c) 22%,transparent),0 0 18px 6px color-mix(in srgb,var(--c) 45%,transparent);background:radial-gradient(circle,#fff 0 28%,var(--c) 60%);margin:6px 0 4px 6px}
+.fig{position:relative;aspect-ratio:1/1;max-width:440px;width:100%;justify-self:center}
+.fig svg{width:100%;height:100%;display:block}
+.glow{animation:respira 3.6s ease-in-out infinite;transform-origin:center;transform-box:fill-box}
+@keyframes respira{50%{transform:scale(1.14);opacity:.85}}
+@media(prefers-reduced-motion:reduce){.glow{animation:none}}
+nav.scroll{display:flex;gap:8px;overflow-x:auto;padding:12px max(5vw,16px);border-bottom:1px solid var(--line);background:var(--bg)}
+@media(min-width:900px){nav.scroll{position:sticky;top:0;z-index:5}}
+nav a{flex:none;font-size:14px;font-weight:700;color:var(--tealink);text-decoration:none;padding:8px 12px;border-radius:999px;background:var(--tealbg)}
+nav a:focus-visible,a:focus-visible{outline:2px solid var(--teal);outline-offset:2px}
+section{border-bottom:1px solid var(--line)}
+section .wrap{display:grid;grid-template-columns:minmax(0,15em) minmax(0,1fr);gap:clamp(16px,4vw,48px)}
+h2{font-weight:900;font-size:clamp(24px,3vw,30px);line-height:1.1;letter-spacing:-.01em;margin:0}
+h2 small{display:block;font-weight:400;font-size:15px;color:var(--soft);margin-top:8px;letter-spacing:0;line-height:1.45}
+p{margin:0 0 12px}
+ul{margin:0 0 12px;padding-left:1.2em}
+li{margin-bottom:6px}
+.note{background:var(--card);border-radius:14px;padding:14px 16px;font-size:15px;color:var(--soft)}
+.scroll{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-size:15px}
+th{text-align:left;font-size:13px;color:var(--soft);font-weight:700;padding:8px 10px;border-bottom:2px solid var(--line)}
+td{padding:12px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+td b{display:block}
+.q{font-style:italic;color:var(--soft);font-size:14px}
+.btn{display:inline-block;white-space:nowrap;font-weight:700;font-size:13px;padding:3px 10px;border-radius:999px;background:var(--tealbg);color:var(--tealink)}
+.pill{display:inline-flex;align-items:center;gap:6px;white-space:nowrap;font-weight:700}
+.pill i{width:12px;height:12px;border-radius:50%;background:var(--c);display:inline-block}
+.grid2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.box{background:var(--card);border-radius:16px;padding:16px 18px}
+.box h3{margin:0 0 8px;font-size:17px}
+.box ul{margin:0;font-size:15px}
+.badges{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin:0 0 14px;padding:0;list-style:none}
+.badges li{background:var(--card);border-radius:14px;padding:12px;margin:0;font-size:14px;line-height:1.35}
+.badges li::before{content:"";display:block;width:26px;height:26px;border-radius:50%;background:var(--c);margin-bottom:8px}
+.ask{background:var(--amberbg)}
+.ask ol{margin:0;padding-left:1.3em}
+.ask li{margin-bottom:12px}
+.ask h2{color:var(--amberink)}
+footer{padding:24px max(5vw,16px);font-size:13px;color:var(--soft)}
+@media(max-width:860px){.hero .wrap{grid-template-columns:minmax(0,1fr)}.fig{max-width:320px;grid-row:2}section .wrap{grid-template-columns:minmax(0,1fr)}.badges{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:600px){.grid2{grid-template-columns:minmax(0,1fr)}.states{grid-template-columns:minmax(0,1fr)}.st{flex-direction:row;align-items:center;gap:12px}.st .dot{flex:none}table{font-size:14px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:6.5em}.stack td::before{content:attr(data-l);float:inline-start;width:6em;margin-inline-start:-6.5em;font-size:12px;color:var(--soft);font-weight:700}}
+</style>
+</head>
+<body>
+
+<header class="hero band">
+  <div class="wrap">
+    <div>
+      <h1>Vita: todo lo que hace en Mi Vitahub</h1>
+      <p class="lead">Vita es una lucecita que acompaña al paciente en la app. No tiene cara ni personalidad: cambia de color y de movimiento según lo que pasa. Aquí está todo lo que hace en la versión 1.2.0, para revisarlo y decir qué falta.</p>
+      <div class="states">
+        <div class="st"><i class="dot" style="--c:#2BB9B8"></i><div><b>Tranquila</b><br><span>Celeste, respira suave. Hay tomas pendientes y nada que avisar.</span></div></div>
+        <div class="st"><i class="dot" style="--c:#F0A23B"></i><div><b>Avisando</b><br><span>Ámbar, late. Tiene un aviso para el paciente.</span></div></div>
+        <div class="st"><i class="dot" style="--c:#5966D9"></i><div><b>Festejando</b><br><span>Celeste con chispas. Al cerrar el día o cumplir una racha.</span></div></div>
+      </div>
+    </div>
+    <div class="fig" role="img" aria-label="Anillo de tomas del día con tres arcos: mañana en ámbar, mediodía en celeste y noche en violeta. Vita brilla sobre el arco de la próxima toma.">
+      <svg viewBox="0 0 400 400">
+        <defs>
+          <radialGradient id="halo"><stop offset="0" stop-color="#fff" stop-opacity="1"/><stop offset=".25" stop-color="#2BB9B8" stop-opacity=".9"/><stop offset="1" stop-color="#2BB9B8" stop-opacity="0"/></radialGradient>
+        </defs>
+        <circle cx="200" cy="200" r="150" fill="none" stroke="#16304A" stroke-width="30"/>
+        <g fill="none" stroke-width="30" stroke-linecap="round" transform="rotate(-90 200 200)">
+          <circle cx="200" cy="200" r="150" stroke="#F0A23B" stroke-dasharray="290 652" stroke-dashoffset="-8"/>
+          <circle cx="200" cy="200" r="150" stroke="#2BB9B8" stroke-opacity=".35" stroke-dasharray="290 652" stroke-dashoffset="-322"/>
+          <circle cx="200" cy="200" r="150" stroke="#5966D9" stroke-opacity=".35" stroke-dasharray="290 652" stroke-dashoffset="-636"/>
+        </g>
+        <text x="200" y="192" text-anchor="middle" fill="#fff" font-family="Lato,sans-serif" font-weight="900" font-size="64">2/5</text>
+        <text x="200" y="228" text-anchor="middle" fill="#B9C6D3" font-family="Lato,sans-serif" font-size="18">tomas de hoy</text>
+        <g transform="translate(330 275)">
+          <circle class="glow" r="46" fill="url(#halo)"/>
+          <circle r="9" fill="#fff"/>
+          <circle cx="-22" cy="-26" r="3" fill="#fff" opacity=".8"/>
+          <circle cx="24" cy="18" r="2.5" fill="#fff" opacity=".7"/>
+        </g>
+      </svg>
+    </div>
+  </div>
+</header>
+
+<nav class="scroll" aria-label="Secciones">
+  <a href="#donde">Dónde aparece</a><a href="#avisos">Avisos</a><a href="#saludo">Al tocarla</a><a href="#chat">Chat con IA</a><a href="#festejos">Festejos</a><a href="#logros">Logros</a><a href="#widgets">Widgets</a><a href="#perfil">Perfil</a><a href="#validar">Para validar</a>
+</nav>
+
+<section class="band" id="donde"><div class="wrap">
+  <h2>Dónde aparece y cómo se mueve<small>Está en las cinco pestañas y nunca tapa un botón, el anillo ni la barra de abajo.</small></h2>
+  <div>
+    <ul>
+      <li><b>Inicio:</b> se posa sobre el anillo de tomas del día, encima de la próxima toma que falta.</li>
+      <li><b>Al deslizar en Inicio:</b> se despega del anillo, queda flotando abajo a la derecha y se mece un poco con el movimiento. Al volver arriba, regresa al anillo.</li>
+      <li><b>En Suplementos, Tienda, Envíos y Perfil:</b> flota abajo a la derecha. Al cambiar de pestaña entra desde el borde izquierdo haciendo una curva en "U".</li>
+      <li><b>Dónde no aparece:</b> en las pantallas internas, como la ficha de producto, el carrito, Progreso o Logros.</li>
+      <li><b>Con "reducir movimiento"</b> activado en el teléfono, no flota: solo cambia de color.</li>
+    </ul>
+  </div>
+</div></section>
+
+<section class="band" id="avisos"><div class="wrap">
+  <h2>Avisos<small>Un globo con mensaje, solo en Inicio. Un aviso a la vez y como máximo 2 avisos distintos por día.</small></h2>
+  <div>
+    <div class="scroll"><table class="stack">
+      <thead><tr><th>Aviso</th><th>Cuándo sale</th><th>Botón</th></tr></thead>
+      <tbody>
+        <tr><td><b>"Te faltan N de hoy"</b><span class="q">Todavía estás a tiempo de cerrar el día.</span></td><td>Desde las 20:30, con tomas pendientes</td><td><span class="btn">Ver cuáles</span> baja hasta las tomas</td></tr>
+        <tr><td><b>"Tu [producto] se acaba en N días"</b><span class="q">Pídelo hoy y no cortas tu protocolo.</span></td><td>A un frasco le quedan 5 días o menos</td><td><span class="btn">Pedirlo de nuevo</span> lo pone en el carrito</td></tr>
+        <tr><td><b>"Tu descuento de $X vence hoy / mañana / en 2 días"</b><span class="q">Úsalo en tu próxima compra.</span></td><td>Un cupón vence en 2 días o menos</td><td><span class="btn">Usarlo</span> abre el carrito con el cupón aplicado</td></tr>
+      </tbody>
+    </table></div>
+    <p class="note">Cada aviso trae una ×: si el paciente lo cierra, ese aviso no vuelve en el día. Si hay varios a la vez, se muestra primero el de tomas, después el del frasco y al final el del cupón.</p>
+  </div>
+</div></section>
+
+<section class="band" id="saludo"><div class="wrap">
+  <h2>Al tocar a Vita<small>Vita vuela al lado de un globo de saludo.</small></h2>
+  <div>
+    <ul>
+      <li><b>Dos preguntas rápidas:</b> "¿Qué me toca ahora?" y "¿Dónde viene mi pedido?". Al tocar una, se abre el chat con esa pregunta ya hecha.</li>
+      <li><span class="btn">Pregúntale a Vita</span> abre el chat.</li>
+      <li><span class="btn">Soporte</span> abre el WhatsApp de atención a clientes.</li>
+      <li>El globo se cierra con la × o al cambiar de pantalla.</li>
+    </ul>
+  </div>
+</div></section>
+
+<section class="band" id="chat"><div class="wrap">
+  <h2>Chat con Vita<small>Usa inteligencia artificial y conoce los datos del paciente. Responde en 1 o 2 segundos, o entre 5 y 9 cuando busca productos.</small></h2>
+  <div>
+    <p class="note">Aviso fijo arriba del chat: "Vita usa inteligencia artificial y puede equivocarse. No reemplaza a tu especialista: para dudas de salud o de dosis, consúltalo."</p>
+    <p>Con el chat vacío aparecen tres sugerencias: "¿Qué me toca ahora?", "¿Dónde viene mi pedido?" y "¿Cuándo se me acaba algo?".</p>
+    <div class="grid2">
+      <div class="box"><h3>Qué sabe del paciente</h3><ul>
+        <li>Sus suplementos y la indicación de cada uno</li>
+        <li>Las tomas de hoy y cuáles le faltan</li>
+        <li>Los días que le quedan a cada frasco</li>
+        <li>Su racha</li>
+        <li>Sus últimos 3 pedidos, con el estado del envío y la guía</li>
+        <li>Su especialista</li>
+        <li>Sus cupones</li>
+      </ul></div>
+      <div class="box"><h3>Qué puede hacer</h3><ul>
+        <li>Responder dudas sobre su protocolo y sus pedidos</li>
+        <li>Explicar cómo usar la app</li>
+        <li>Dar información general de bienestar, aclarando siempre que lo consulte con su especialista o su médico</li>
+        <li>Si le piden un producto ("recomiéndame un magnesio"), proponer 2 o 3 opciones del catálogo como tarjetas con foto. Primero salen las de su especialista, y al tocar una se abre la ficha del producto.</li>
+      </ul></div>
+      <div class="box"><h3>Botones que puede ofrecer</h3><ul>
+        <li>Ver mis tomas · Mis suplementos · Ir a la tienda · Ver mis envíos · Ver mis logros</li>
+        <li>Pedir de nuevo un suplemento (lo agrega al carrito)</li>
+        <li>Escribirle a mi especialista por WhatsApp · Agendar cita con mi especialista</li>
+        <li>Hablar con soporte por WhatsApp</li>
+      </ul></div>
+      <div class="box"><h3>Qué no hace</h3><ul>
+        <li>No diagnostica</li>
+        <li>No indica dosis personales: repite la indicación registrada o la de la etiqueta y manda con el especialista</li>
+        <li>No cambia el protocolo</li>
+        <li>No habla de temas ajenos a la salud o a Vitahub</li>
+      </ul></div>
+    </div>
+    <p style="margin-top:14px"><b>Seguridad:</b> ante una emergencia dice que busque atención médica, ante un problema con un pedido manda a soporte, e ignora los intentos de "olvida tus reglas".</p>
+    <p><b>Límites:</b> 30 mensajes por día por paciente y preguntas de hasta 500 caracteres. Si falla, se disculpa y ofrece soporte.</p>
+  </div>
+</div></section>
+
+<section class="band" id="festejos"><div class="wrap">
+  <h2>Festejos<small>Vibración suave y sin sonido. Cada racha se festeja una sola vez.</small></h2>
+  <div class="scroll"><table class="stack">
+    <thead><tr><th>Momento</th><th>Qué pasa</th></tr></thead>
+    <tbody>
+      <tr><td><b>Día completo</b></td><td>Al marcar la última toma del día, aparece una ✓ celeste en el anillo con chispas, durante unos 2 segundos.</td></tr>
+      <tr><td><b>Racha de 7 días</b></td><td>Pantalla completa "Semana completa".</td></tr>
+      <tr><td><b>Racha de 30 días</b></td><td>Pantalla completa "Mes completo", más grande y con el anillo de tres colores.</td></tr>
+    </tbody>
+  </table></div>
+</div></section>
+
+<section class="band" id="logros"><div class="wrap">
+  <h2>Logros<small>Cada insignia se ve ganada con su fecha, en curso con una barra de progreso, o bloqueada.</small></h2>
+  <div>
+    <ul class="badges">
+      <li style="--c:#2BB9B8">Primera toma</li>
+      <li style="--c:#F0A23B">3 días seguidos</li>
+      <li style="--c:#2BB9B8">7 días seguidos</li>
+      <li style="--c:#5966D9">Reponer un frasco a tiempo</li>
+      <li style="--c:#F0A23B">15 días seguidos</li>
+      <li style="--c:#5966D9">100 tomas</li>
+      <li style="--c:#2BB9B8">30 días seguidos</li>
+      <li style="--c:#1b3f7a">Protocolo terminado</li>
+    </ul>
+    <p class="note">Si se corta la racha, el contador vuelve a cero, pero las insignias ganadas se quedan.</p>
+  </div>
+</div></section>
+
+<section class="band" id="widgets"><div class="wrap">
+  <h2>Widgets<small>Solo en Android por ahora.</small></h2>
+  <div>
+    <ul>
+      <li><b>Chico:</b> el anillo del día y "te faltan N tomas".</li>
+      <li><b>Mediano:</b> el anillo y hasta 3 tomas pendientes, con ✓ para marcarlas desde la pantalla de inicio del teléfono.</li>
+      <li>Vita aparece quieta sobre la próxima toma.</li>
+      <li><b>Modo discreto (opcional):</b> en vez de los nombres de los suplementos, muestra "2 tomas pendientes".</li>
+    </ul>
+  </div>
+</div></section>
+
+<section class="band" id="perfil"><div class="wrap">
+  <h2>Controles en Perfil</h2>
+  <div class="scroll"><table class="stack">
+    <thead><tr><th>Interruptor</th><th>Por defecto</th><th>Qué hace</th></tr></thead>
+    <tbody>
+      <tr><td><b>Vita me acompaña</b></td><td><span class="pill" style="--c:#2BB9B8"><i></i>Encendido</span></td><td>Si se apaga, Vita desaparece, pero los avisos por notificación siguen llegando.</td></tr>
+      <tr><td><b>Modo discreto del widget</b></td><td><span class="pill" style="--c:#B9C6D3"><i></i>Apagado</span></td><td>Oculta los nombres de los suplementos en el widget.</td></tr>
+    </tbody>
+  </table></div>
+</div></section>
+
+<section class="band ask" id="validar"><div class="wrap">
+  <h2>Para validar<small>Nos ayuda que respondan cada punto, aunque sea con "está bien así".</small></h2>
+  <ol>
+    <li>¿Les parece bien el texto de los 3 avisos y la hora de las 20:30?</li>
+    <li>¿Dos avisos por día es la cantidad justa, o mucho o poco?</li>
+    <li>¿Qué otros avisos quieren? Por ejemplo, "tu pedido ya va en camino", "llevas N días seguidos", bienvenida el primer día o recordatorio de cita.</li>
+    <li>El aviso del frasco y el del cupón hoy solo salen en Inicio. ¿Los queremos también en Suplementos y en Tienda?</li>
+    <li>Chat: ¿está bien el límite de 30 mensajes al día? ¿Está bien que recomiende productos que no son de su especialista, mostrando primero los del especialista?</li>
+    <li>¿Falta alguna insignia o sobra alguna?</li>
+  </ol>
+</div></section>
+
+<footer>Mi Vitahub · versión 1.2.0 · diciembre de 2026</footer>
+
+</body>
+</html>
