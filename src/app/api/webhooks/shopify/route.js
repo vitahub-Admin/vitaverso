@@ -5,6 +5,7 @@ import { sendPushToAffiliate } from "@/lib/affiliateNotifications";
 import { marcarCuponUsado } from "@/lib/storeCredit";
 import { marcarDescuentoUsado, PREFIJOS_CLIENTE } from "@/lib/descuentosClientes";
 import { otorgarCashback, anularCashback } from "@/lib/cashback";
+import { acusarPagoDiferido } from "@/lib/acusePago";
 import { interpretarOrdenShopify } from "@/lib/cobroShopify";
 import { confirmarVenta, revertirVenta } from "@/lib/ventaConsultorio";
 import { cancelarOrdenEnBaseLinker } from "@/lib/baselinker";
@@ -515,6 +516,10 @@ export async function POST(req) {
     if (isBooking) {
       return NextResponse.json({ success: true, type: "booking" }, { status: 200 });
     }
+
+    // Pago que llegó después (OXXO, transferencia… vía Mercado Pago o dLocal): acuse en la
+    // app de clientes. Una vez por pedido; nunca frena el resto del webhook.
+    await acusarPagoDiferido(payload);
 
     // Cashback de la promo activa (Buen Fin): cupón BF- para su próximo pedido. Sin promo
     // prendida no hace nada; nunca frena el resto del webhook.
