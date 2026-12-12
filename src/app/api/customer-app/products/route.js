@@ -2,7 +2,8 @@
 // Busca productos en el catálogo de Shopify para agregar suplementos manualmente
 import { NextResponse } from "next/server";
 import { verifyAppCustomerToken, unauthorized } from "@/lib/customerAppAuth";
-import { variantMeta } from "@/lib/customerSupplements";
+import { variantMeta, supabase } from "@/lib/customerSupplements";
+import { leerModoDeUso, suggestedTimes } from "@/lib/modoDeUso";
 
 const SHOPIFY_STORE = process.env.SHOPIFY_STORE;
 const SHOPIFY_ACCESS_TOKEN = process.env.SHOPIFY_ACCESS_TOKEN;
@@ -85,6 +86,28 @@ export async function GET(req) {
         };
       }),
     }));
+
+    // Modo de uso del fabricante (product_catalog), igual que en los suplementos que vienen de
+    // un pedido: el texto para mostrarlo y, si se entiende, la dosis diaria y las horas sugeridas
+    const ids = products.flatMap((p) => p.variants.map((v) => Number(v.id))).filter((v) => v > 0);
+    if (ids.length) {
+      const { data: usos } = await supabase
+        .from("product_catalog")
+        .select("variant_id, modo_de_uso")
+        .in("variant_id", ids)
+        .not("modo_de_uso", "is", null);
+      const usoDe = Object.fromEntries((usos ?? []).map((u) => [String(u.variant_id), u.modo_de_uso.trim()]));
+      for (const p of products) {
+        for (const v of p.variants) {
+          const texto = usoDe[v.id];
+          if (!texto) continue;
+          const leido = leerModoDeUso(texto);
+          v.modoDeUso = texto;
+          v.dailyDose = leido?.porDia ?? null;
+          v.suggestedTimes = leido ? suggestedTimes(leido.momentos, leido.tomas) : null;
+        }
+      }
+    }
 
     return NextResponse.json({ ok: true, products });
   } catch (err) {
