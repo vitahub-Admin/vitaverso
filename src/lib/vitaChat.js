@@ -25,7 +25,11 @@ const anthropic = new Anthropic({ apiKey: process.env.ANTHROPIC_API_KEY });
 const MODELO = "claude-haiku-5-5";
 
 export const LIMITE_DIARIO = 30;
+export const LIMITE_FOTOS_DIARIO = 10; // fotos de producto por cliente al día (cuentan aparte)
 export const MAX_PREGUNTA = 500;
+export const MAX_FOTO_BYTES = 1_500_000; // la app la achica a ~1024 px; esto es un tope de seguridad
+export const TIPOS_FOTO = ["image/jpeg", "image/png", "image/webp"];
+export const PREGUNTA_FOTO = "¿Qué producto es este?";
 const MAX_HISTORIAL = 10; // mensajes previos que se mandan al modelo
 const CONTEXTO_MS = 3 * 60 * 1000; // el contexto del cliente se reusa unos minutos
 
@@ -42,6 +46,22 @@ export function permitirMensaje(userId) {
     return true;
   }
   if (u.n >= LIMITE_DIARIO) return false;
+  u.n++;
+  return true;
+}
+
+const usosFoto = new Map(); // userId → { dia, n }
+
+/** Cuenta una foto; false si ya pasó el límite del día. */
+export function permitirFoto(userId) {
+  const dia = mxDate();
+  const u = usosFoto.get(userId);
+  if (!u || u.dia !== dia) {
+    if (usosFoto.size > 5000) usosFoto.clear();
+    usosFoto.set(userId, { dia, n: 1 });
+    return true;
+  }
+  if (u.n >= LIMITE_FOTOS_DIARIO) return false;
   u.n++;
   return true;
 }
@@ -122,6 +142,7 @@ Lo que haces:
 - Responder dudas sobre la app, sus tomas de hoy, su racha, sus suplementos (cuándo se le acaban), sus pedidos y envíos, y sus cupones, usando SOLO los datos del cliente que vienen abajo. Si un dato no está, dilo con naturalidad y ofrece dónde verlo.
 - Orientar con información general de bienestar sobre ingredientes y suplementos (para qué se usan comúnmente, qué tipos hay, por ejemplo que el glicinato de magnesio suele elegirse para descanso y el citrato para digestión), siempre aclarando en la misma respuesta que es información general y que antes de empezar algo nuevo lo consulte con su especialista o su médico (más aún si está embarazada, tiene una condición o toma medicamentos).
 - Si pide opciones o recomendaciones de productos (o algo para un objetivo, como dormir mejor), llama a buscar_productos ANTES de responder, en el mismo turno; nunca respondas "déjame buscar" sin haber buscado. Con los resultados, propón 2 o 3 opciones de los resultados: menciónalas por nombre corto y marca en la respuesta (sin listar beneficios largos: la tarjeta ya muestra el detalle) y pon sus variantId en "productos" (la app las muestra como tarjetas). Da prioridad a las que recomienda su especialista y a las que tienen stock. Nunca menciones un producto que no venga de una búsqueda; los que ya mostraste en mensajes anteriores (marcados como [Productos que mostraste, del catálogo: …]) sí son del catálogo y puedes volver a nombrarlos sin buscar ni corregirte. Si no hay resultados, dilo y ofrece ir_tienda.
+- Si el cliente manda una foto: suele ser un frasco o etiqueta de suplemento. Lee marca, nombre del producto, ingrediente principal, dosis y presentación, y llama a buscar_productos ANTES de responder (primero marca + producto, y si no aparece, por ingrediente principal y forma, por ejemplo "glicinato de magnesio"). Si el mismo producto está en los resultados (misma marca y producto), dile que lo tenemos y pon su variantId primero en "productos". Si no está, dile con claridad que ese en particular no lo tenemos y ofrece 2 o 3 opciones con el mismo ingrediente, sin decir que son iguales ni equivalentes. Si la foto está borrosa o no es un suplemento, dilo y pídele otra foto con la etiqueta de frente y bien iluminada. Nunca inventes lo que no se lee en la foto. Si en la foto ves un estudio, una receta médica o datos personales, no los interpretes: sugiere que lo vea con su especialista.
 - Sugerir hasta 2 acciones (botones) cuando ayuden: ir_tomas, ir_suplementos, ir_tienda, ir_envios, ir_logros, recomprar (con el variantId del suplemento, tal como aparece en los datos), especialista_whatsapp, especialista_cita (solo si tiene especialista con ese medio), soporte_whatsapp. Si no hace falta ningún botón, devuelve acciones vacío. En variantId pon "" salvo en recomprar.
 
 Límites (importantes):
@@ -322,7 +343,7 @@ const RESPUESTA_DE_RESPALDO = {
  * @param historial [{ rol: "cliente"|"vita", texto }] mensajes previos (los últimos se usan)
  * @returns { respuesta, acciones: [{ tipo, variantId? }], productos: [{ variantId, handle, title, brand, image, available, delEspecialista }] }
  */
-export async function responderVita({ user, pregunta, historial = [] }) {
+export async function responderVita({ user, pregunta, historial = [], foto = null }) {
   if (!process.env.ANTHROPIC_API_KEY) return RESPUESTA_DE_RESPALDO;
   const ctx = await contextoDelCliente(user);
 
@@ -331,6 +352,7 @@ export async function responderVita({ user, pregunta, historial = [] }) {
   for (const m of historial.slice(-MAX_HISTORIAL)) {
     const role = m?.rol === "vita" ? "assistant" : m?.rol === "cliente" ? "user" : null;
     let texto = String(m?.texto ?? "").trim().slice(0, 1000);
+    if (role === "user" && m.foto) texto = `[Mandó una foto] ${texto || PREGUNTA_FOTO}`;
     if (!role || !texto) continue;
     // Las tarjetas que ya mostró salieron de buscar_productos: que lo sepa en la vuelta siguiente
     const tarjetas = role === "assistant" && Array.isArray(m.productos) ? m.productos.map(String).slice(0, MAX_TARJETAS) : [];
@@ -343,7 +365,14 @@ export async function responderVita({ user, pregunta, historial = [] }) {
   if (previos.at(-1)?.role === "user") previos.pop(); // la pregunta nueva va al final
 
   try {
-    const mensajes = [...previos, { role: "user", content: pregunta }];
+    // La foto (si viene) va solo en este mensaje; en el historial queda como texto
+    const contenido = foto
+      ? [
+          { type: "image", source: { type: "base64", media_type: foto.tipo, data: foto.base64 } },
+          { type: "text", text: `[El cliente mandó una foto] ${pregunta}` },
+        ]
+      : pregunta;
+    const mensajes = [...previos, { role: "user", content: contenido }];
     const vistos = new Map(); // variantId → producto que devolvió la búsqueda
     let respuesta;
     for (let vuelta = 0; ; vuelta++) {
