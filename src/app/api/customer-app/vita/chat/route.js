@@ -4,7 +4,7 @@
 import { NextResponse } from "next/server";
 import { verifyAppCustomerToken, unauthorized } from "@/lib/customerAppAuth";
 import { getAppUser } from "@/lib/customerSupplements";
-import { responderVita, permitirMensaje, permitirFoto, MAX_PREGUNTA, MAX_FOTO_BYTES, TIPOS_FOTO, PREGUNTA_FOTO } from "@/lib/vitaChat";
+import { responderVita, permitirMensaje, permitirFoto, tipoDeFoto, MAX_PREGUNTA, MAX_FOTO_BYTES, TIPOS_FOTO, PREGUNTA_FOTO } from "@/lib/vitaChat";
 
 export async function POST(req) {
   const payload = verifyAppCustomerToken(req);
@@ -20,8 +20,8 @@ export async function POST(req) {
     // Foto opcional (base64, sin el prefijo data:)
     let foto = null;
     if (body.foto) {
-      const tipo = String(body.foto.tipo ?? "image/jpeg");
       const base64 = String(body.foto.base64 ?? "").replace(/^data:[^,]*,/, "");
+      const tipo = tipoDeFoto(base64, String(body.foto.tipo ?? "image/jpeg"));
       if (!TIPOS_FOTO.includes(tipo) || !base64 || !/^[A-Za-z0-9+/=\s]+$/.test(base64.slice(0, 200))) {
         return NextResponse.json({ ok: false, error: "No pude leer la foto, intenta con otra" }, { status: 400 });
       }

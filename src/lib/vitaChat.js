@@ -30,6 +30,15 @@ export const MAX_PREGUNTA = 500;
 export const MAX_FOTO_BYTES = 1_500_000; // la app la achica a ~1024 px; esto es un tope de seguridad
 export const TIPOS_FOTO = ["image/jpeg", "image/png", "image/webp"];
 export const PREGUNTA_FOTO = "¿Qué producto es este?";
+
+/** Formato real de la foto por sus primeros bytes (la API rechaza si no coincide con el declarado). */
+export function tipoDeFoto(base64, declarado) {
+  const ini = String(base64).slice(0, 16);
+  if (ini.startsWith("/9j/")) return "image/jpeg";
+  if (ini.startsWith("iVBORw0KGgo")) return "image/png";
+  if (ini.startsWith("UklGR")) return "image/webp";
+  return declarado;
+}
 const MAX_HISTORIAL = 10; // mensajes previos que se mandan al modelo
 const CONTEXTO_MS = 3 * 60 * 1000; // el contexto del cliente se reusa unos minutos
 
