@@ -16,6 +16,7 @@ import { NextResponse } from "next/server";
 import { verifyAppCustomerToken, unauthorized } from "@/lib/customerAppAuth";
 import { supabase, mxDate, addDays } from "@/lib/customerSupplements";
 import { seguimiento, marcas, computeStreak } from "@/lib/tomasCliente";
+import { evaluarLogros } from "@/lib/customerLogros";
 import {
   HORA, MOMENTOS, NOMBRE_MOMENTO, momentoDe, slotsDe, agruparMarcas, evaluarDia, restarMinutos,
 } from "@/lib/tomas";
@@ -148,7 +149,9 @@ export async function GET(req) {
     for (const r of data) (tomas[String(r.shopify_variant_id)] ??= []).push(r.slot ?? "dia");
     const taken = Object.fromEntries(Object.keys(tomas).map((vid) => [vid, true]));
     const streak = await computeStreak(payload.userId, day);
-    return NextResponse.json({ ok: true, date: day, taken, tomas, streak });
+    // Logros ganados con la app cerrada (marcó desde el widget o la notificación)
+    const logros = await evaluarLogros(payload.userId, { hoy: day, racha: streak });
+    return NextResponse.json({ ok: true, date: day, taken, tomas, streak, logros });
   } catch (err) {
     console.error("customer-app/intake GET error:", err);
     return NextResponse.json({ ok: false, error: "No se pudo cargar tu registro" }, { status: 500 });
@@ -216,7 +219,9 @@ export async function POST(req) {
     }
 
     const streak = await computeStreak(userId, day);
-    return NextResponse.json({ ok: true, streak });
+    // Al desmarcar no se quita nada: la insignia ganada queda (regla de copy de los logros)
+    const logros = body.taken ? await evaluarLogros(userId, { hoy: day, racha: streak }) : [];
+    return NextResponse.json({ ok: true, streak, logros });
   } catch (err) {
     console.error("customer-app/intake POST error:", err);
     return NextResponse.json({ ok: false, error: "No se pudo guardar tu toma" }, { status: 500 });
