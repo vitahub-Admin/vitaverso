@@ -64,24 +64,29 @@ export async function definiciones() {
 
 // ── Las medidas ──────────────────────────────────────────────────────────────
 
-// Pedidos del cliente en Shopify. recompras = los que vinieron después del primero.
-async function contarPedidos(userId) {
+// Fechas (YYYY-MM-DD, hora de México) de los pedidos del cliente en Shopify, de la más vieja a
+// la más nueva. recompras = los que vinieron después del primero.
+async function fechasPedidos(userId) {
   const { data: u } = await supabase
     .from("customer_app_users").select("shopify_customer_id").eq("id", userId).maybeSingle();
   const cid = u?.shopify_customer_id;
-  if (!cid) return 0;
-  const { count } = await supabase
-    .from("orders").select("order_id", { count: "exact", head: true }).eq("customer_id", cid);
-  return Math.max(0, (count ?? 0) - 1);
+  if (!cid) return [];
+  const { data } = await supabase
+    .from("orders").select("shopify_created_at, created_at").eq("customer_id", cid);
+  return (data ?? [])
+    .map((o) => o.shopify_created_at || o.created_at)
+    .filter(Boolean)
+    .map((f) => mxDate(f))
+    .sort();
 }
 
-// Ciclos que llegaron a su fecha de fin (sin filtrar por activo: un protocolo terminado
-// puede haberse pausado o quitado después y igual se terminó).
-async function contarTerminados(userId, hoy) {
-  const { count } = await supabase
-    .from("supplement_tracking").select("shopify_variant_id", { count: "exact", head: true })
+// Fechas de fin de los ciclos que ya terminaron (sin filtrar por activo: un protocolo
+// terminado puede haberse pausado o quitado después y igual se terminó).
+async function fechasTerminados(userId, hoy) {
+  const { data } = await supabase
+    .from("supplement_tracking").select("end_date")
     .eq("user_id", userId).not("end_date", "is", null).lt("end_date", hoy);
-  return count ?? 0;
+  return (data ?? []).map((r) => String(r.end_date)).sort();
 }
 
 /**
@@ -94,6 +99,9 @@ export async function medidasDe(userId, { hoy = mxDate(), racha = null, necesita
   const d = {
     racha: racha ?? 0, mejorRacha: racha ?? 0, tomas: 0, dias: 0,
     perfectos: 0, meses: 0, recompras: 0, terminados: 0, adherencia: 0,
+    // Para fechar lo otorgado por historial con el día en que de verdad se cumplió
+    // (fechaDe más abajo): todas en YYYY-MM-DD y ordenadas.
+    fechas: { tomas: [], dias: [], perfectos: [], diaRacha: [], primera: null, pedidos: [], terminados: [] },
   };
 
   const [rows, intakes] = await Promise.all([
@@ -102,12 +110,14 @@ export async function medidasDe(userId, { hoy = mxDate(), racha = null, necesita
   ]);
 
   d.tomas = intakes.length;
-  const diasConMarca = new Set(intakes.map((i) => String(i.taken_date)));
+  d.fechas.tomas = intakes.map((i) => String(i.taken_date)).sort();
+  const diasConMarca = new Set(d.fechas.tomas);
   d.dias = diasConMarca.size;
+  d.fechas.dias = [...diasConMarca].sort();
+  d.fechas.primera = d.fechas.dias[0] ?? null;
 
   if (intakes.length && pide("meses")) {
-    const primera = [...diasConMarca].sort()[0];
-    d.meses = Math.max(0, Math.floor(diffDays(primera, hoy) / DIAS_POR_MES));
+    d.meses = Math.max(0, Math.floor(diffDays(d.fechas.primera, hoy) / DIAS_POR_MES));
   }
 
   // Recorrido día a día: mejor racha, días perfectos y adherencia de los últimos 30
@@ -130,7 +140,10 @@ export async function medidasDe(userId, { hoy = mxDate(), racha = null, necesita
       if (!e) continue;
       if (e.done >= e.req) {
         d.perfectos++;
+        d.fechas.perfectos.push(day);
         corrida++;
+        // diaRacha[n-1] = primer día en que llegó a n días seguidos
+        if (d.fechas.diaRacha.length < corrida) d.fechas.diaRacha.push(day);
         if (corrida > d.mejorRacha) d.mejorRacha = corrida;
       } else if (day !== hoy) {
         // Hoy todavía está en curso: no corta la racha ni baja el porcentaje
@@ -144,8 +157,14 @@ export async function medidasDe(userId, { hoy = mxDate(), racha = null, necesita
     d.adherencia = req ? Math.round((done / req) * 100) : 0;
   }
 
-  if (pide("recompras")) d.recompras = await contarPedidos(userId);
-  if (pide("terminados")) d.terminados = await contarTerminados(userId, hoy);
+  if (pide("recompras")) {
+    d.fechas.pedidos = await fechasPedidos(userId);
+    d.recompras = Math.max(0, d.fechas.pedidos.length - 1);
+  }
+  if (pide("terminados")) {
+    d.fechas.terminados = await fechasTerminados(userId, hoy);
+    d.terminados = d.fechas.terminados.length;
+  }
 
   return d;
 }
@@ -155,6 +174,32 @@ export async function medidasDe(userId, { hoy = mxDate(), racha = null, necesita
 function valorDe(logro, d) {
   const fn = MEDIDAS[logro.medida];
   return fn ? Number(fn(d) ?? 0) : null;
+}
+
+/**
+ * Día (YYYY-MM-DD) en que el paciente cumplió la meta, mirando su historial. Así lo ganado
+ * por historial (la primera vez que abre esta versión) queda con la fecha real y no con la
+ * de hoy. null = no se puede saber (adherencia, o falta el dato): se usa el momento actual.
+ */
+function fechaDe(logro, d) {
+  const f = d.fechas;
+  const n = Math.ceil(Number(logro.meta) || 1);
+  switch (logro.medida) {
+    case "tomas": return f.tomas[n - 1] ?? null;
+    case "dias": return f.dias[n - 1] ?? null;
+    case "perfectos": return f.perfectos[n - 1] ?? null;
+    case "racha": return f.diaRacha[n - 1] ?? null;
+    case "meses": return f.primera ? addDays(f.primera, n * DIAS_POR_MES) : null;
+    case "recompras": return f.pedidos[n] ?? null; // el pedido n+1 es la recompra n
+    case "terminados": return f.terminados[n - 1] ?? null;
+    default: return null;
+  }
+}
+
+// Fecha del historial → momento para earned_at (mediodía en México). Si es de hoy, o no
+// se sabe, ahora mismo.
+function momentoDe(dia, hoy) {
+  return dia && dia < hoy ? `${dia}T12:00:00-06:00` : new Date().toISOString();
 }
 
 async function ganados(userId) {
@@ -183,16 +228,17 @@ async function otorgar(userId, { hoy, racha, previos = null, medidas = null }) {
 
   const nuevos = pendientes
     .map((l) => ({ logro: l, valor: valorDe(l, d) }))
-    .filter(({ logro, valor }) => valor != null && valor >= Number(logro.meta));
+    .filter(({ logro, valor }) => valor != null && valor >= Number(logro.meta))
+    .map((x) => ({ ...x, earned_at: momentoDe(fechaDe(x.logro, d), hoy) }));
   if (!nuevos.length) return [];
 
   const { error } = await supabase.from("customer_app_logros_ganados").insert(
-    nuevos.map(({ logro, valor }) => ({ user_id: userId, logro_slug: logro.slug, valor }))
+    nuevos.map(({ logro, valor, earned_at }) => ({ user_id: userId, logro_slug: logro.slug, valor, earned_at }))
   );
   // 23505: carrera entre dos pedidos (doble toque, cola offline) — ya estaba otorgado
   if (error && error.code !== "23505") throw new Error(error.message);
 
-  return nuevos.map(({ logro, valor }) => ({ ...logro, valor, earned_at: new Date().toISOString() }));
+  return nuevos.map(({ logro, valor, earned_at }) => ({ ...logro, valor, earned_at }));
 }
 
 /**
