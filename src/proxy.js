@@ -31,6 +31,7 @@ export const config = {
     "/admin-sharecarts/:path*",
     "/admin-productos-pacientes",
     "/admin-upsell-app",
+    "/admin-logros-app",
     "/admin-sharecarts",
     "/admin-datos-afiliados",
     "/api/admin/:path*",

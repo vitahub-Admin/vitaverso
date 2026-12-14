@@ -81,6 +81,7 @@ const ADMIN_ITEMS = [
   { href: "/admin-notificaciones",     label: "Notificaciones Admin",  icon: Users       },
   { href: "/admin-productos-pacientes", label: "Productos de pacientes", icon: ShoppingBag },
   { href: "/admin-upsell-app",          label: "Sugeridos app clientes", icon: ShoppingBag },
+  { href: "/admin-logros-app",          label: "Logros app clientes",    icon: Award       },
 ];
 
 const WHATSAPP = `https://wa.me/5215548592403?text=${encodeURIComponent("Soy profesional Vitahub y tengo una duda")}`;

@@ -4,6 +4,7 @@ import { useEffect, useState, useMemo } from "react";
 import Cookies from "js-cookie";
 import { Users, ShoppingBag, TrendingUp, Search, X, Send } from "lucide-react";
 import ContactsSheet from "./components/Contactsheet";
+import PacientesApp from "./components/PacientesApp";
 import PageHeader from "../components/PageHeader";
 
 // Sin acentos ni mayúsculas, para que "maria" encuentre a "María"
@@ -128,6 +129,9 @@ export default function ContactsPage() {
               accent="text-[#1F8383]" />
           </div>
         )}
+
+        {/* Pacientes que usan la app de clientes (no aparece si ninguno la usa) */}
+        <PacientesApp />
 
         {/* Tabla */}
         {contactsData.length > 0 && customerId ? (

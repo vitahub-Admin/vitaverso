@@ -40,6 +40,14 @@ const MEDIDAS = {
   adherencia: (d) => d.adherencia,
 };
 
+/** Medidas que se otorgan solas (para validar en el admin). */
+export const NOMBRES_MEDIDAS = Object.keys(MEDIDAS);
+
+/** Tras editar la lista desde el admin: esta instancia la relee ya (las demás, en ≤5 min). */
+export function olvidarDefiniciones() {
+  cache = { at: 0, logros: [] };
+}
+
 /** La lista activa, en orden. Caché de 5 min: se edita en Supabase y entra sola. */
 export async function definiciones() {
   if (Date.now() - cache.at < CACHE_MS) return cache.logros;
