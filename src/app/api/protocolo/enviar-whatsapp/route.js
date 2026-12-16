@@ -16,7 +16,7 @@ import { NextResponse } from "next/server";
 import { supabase } from "@/lib/supabase";
 import { idDeSesion } from "@/lib/sesionWeb";
 import { crearPlanDesdeSharecart, urlDeProtocolo, datosDelProfesional, primerNombre } from "@/lib/protocoloPaciente";
-import { enviarPlantillaWhatsApp } from "@/app/services/vambeService";
+import { enviarPlantillaWhatsApp, motivoLegible } from "@/app/services/vambeService";
 
 export const runtime = "nodejs";
 
@@ -95,6 +95,11 @@ export async function POST(req) {
     return NextResponse.json({ ok: true, enviado: true, messageId: r?.messageId || null, link });
   } catch (err) {
     console.error("[enviar-whatsapp]", err?.message);
-    return falla("No se pudo enviar por Vambe", 502, { motivo: err?.vambe?.code || err?.vambe?.message || undefined });
+    // `motivoTexto` va listo para mostrarse al profesional; `motivo` queda para diagnóstico
+    const crudo = err?.vambe?.message || err?.vambe?.code || err?.message || "";
+    return falla("No se pudo enviar por Vambe", 502, {
+      motivo: err?.vambe?.code || err?.vambe?.message || undefined,
+      motivoTexto: motivoLegible(crudo),
+    });
   }
 }

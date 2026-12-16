@@ -766,6 +766,26 @@ function DraftView({ carrito, patientData, onPatientChange, customerId, protocol
   const [checkoutUrl, setCheckoutUrl] = useState(null);
   const [whatsappUrl, setWhatsappUrl] = useState(null);
   const [enviadoVambe, setEnviadoVambe] = useState(false); // el mensaje salió por Vambe, no por wa.me
+  // En qué va el WhatsApp de Vambe: { fase: pendiente|enviado|entregado|leido|fallo, motivo? }
+  const [estadoEnvio, setEstadoEnvio] = useState(null);
+  const sondeo = useRef(0);
+  // Pregunta cada pocos segundos cómo va el mensaje, hasta que se lea, falle o pasen ~50 s
+  const sondearEstado = async (tokenCarrito) => {
+    const id = ++sondeo.current;
+    for (let n = 0; n < 20; n++) {
+      await new Promise(r => setTimeout(r, n === 0 ? 1500 : 2500));
+      if (sondeo.current !== id) return;
+      try {
+        const r = await fetch(`/api/protocolo/estado-envio?token=${encodeURIComponent(tokenCarrito)}`, { cache: "no-store" });
+        const d = await r.json();
+        if (sondeo.current !== id) return;
+        if (d.ok && d.estado !== "desconocido") {
+          setEstadoEnvio({ fase: d.estado, motivo: d.motivo });
+          if (d.final) return;
+        }
+      } catch { /* se vuelve a intentar */ }
+    }
+  };
   const [error, setError]             = useState(null);
   const [errorEnvio, setErrorEnvio]   = useState(null); // avisos del botón "Enviar por WhatsApp", se muestran debajo de él
   const [copied, setCopied]           = useState(false);
@@ -940,7 +960,7 @@ function DraftView({ carrito, patientData, onPatientChange, customerId, protocol
       setErrorEnvio("Ingresa el teléfono del paciente (10 dígitos) para enviar por WhatsApp");
       return;
     }
-    setLoading(true); setError(null); setErrorEnvio(null);
+    setLoading(true); setError(null); setErrorEnvio(null); setEstadoEnvio(null); sondeo.current++;
     // Formato canónico de paciente — el mismo que usan los sharecarts de Shopify:
     // claves name/phone, teléfono siempre con prefijo +521 (si no está completo no se guarda)
     const patientName  = patientData.nombre?.trim() || "";
@@ -1035,6 +1055,7 @@ function DraftView({ carrito, patientData, onPatientChange, customerId, protocol
       // NEXT_PUBLIC_VAMBE_ENVIO=1 (y VAMBE_ENVIO_PROTOCOLO=1 en el servidor). No aplica al cobro propio
       // de consultorio. Si Vambe falla o está apagado, se abre WhatsApp con el link como siempre.
       let salioPorVambe = false;
+      let fallo = null; // si se intentó por Vambe y no salió: el motivo para el profesional
       if (process.env.NEXT_PUBLIC_VAMBE_ENVIO === "1" && !(puedeCobrar && enConsulta.length > 0)) {
         try {
           const rv = await fetch("/api/protocolo/enviar-whatsapp", {
@@ -1043,10 +1064,18 @@ function DraftView({ carrito, patientData, onPatientChange, customerId, protocol
           });
           const dv = await rv.json();
           salioPorVambe = !!(dv.ok && dv.enviado);
-        } catch { /* cae al link manual */ }
+          // 503 = el envío automático está apagado: se abre WhatsApp como siempre, sin aviso
+          if (!salioPorVambe && rv.status !== 503) fallo = dv.motivoTexto || dv.error || "No se pudo enviar el mensaje.";
+        } catch { fallo = "No pudimos conectar para enviar el mensaje. Revisa tu internet."; }
       }
-      if (salioPorVambe) setEnviadoVambe(true);
-      else window.open(wa, "_blank");
+      if (salioPorVambe) {
+        setEnviadoVambe(true);
+        setEstadoEnvio({ fase: "pendiente" });
+        sondearEstado(data.token);
+      } else if (fallo) {
+        // Se avisa y se deja el botón de WhatsApp para que lo mande el profesional (no se abre solo)
+        setEstadoEnvio({ fase: "fallo", motivo: fallo });
+      } else window.open(wa, "_blank");
     } catch (e) { setErrorEnvio(e.message); } finally { setLoading(false); }
   };
   const copy =() => { navigator.clipboard.writeText(checkoutUrl); setCopied(true); setTimeout(() => setCopied(false), 2200); };
@@ -1233,7 +1262,8 @@ function DraftView({ carrito, patientData, onPatientChange, customerId, protocol
             )}
 
             {/* Método de cobro: cómo se le cobra al paciente, o si la compra es del propio profesional */}
-            <div className="pt-3 border-t border-[#EEF3F7] space-y-3.5">
+            {/* Con el protocolo ya listo y sin un cobro en curso que mostrar, la sección queda vacía: se oculta */}
+            <div className={`pt-3 border-t border-[#EEF3F7] space-y-3.5 ${checkoutUrl && !(enConsulta.length > 0 && puedeCobrar && venta) ? "hidden" : ""}`}>
               <p className="text-[10px] font-extrabold uppercase tracking-widest text-[#5B7A8C]">
                 Método de cobro
               </p>
@@ -1281,11 +1311,7 @@ function DraftView({ carrito, patientData, onPatientChange, customerId, protocol
                 </div>
               )}
 
-              {checkoutUrl ? (
-                <p className="text-xs text-[#5B7A8C] leading-snug">
-                  El protocolo ya está listo: envíalo desde el recuadro de abajo.
-                </p>
-              ) : (
+              {!checkoutUrl && (
                 <>
                   {/* Efectivo: el profesional cobra en mano y la venta se le acumula para pagarla al cerrar el día */}
                   {enConsulta.length > 0 && efectivo?.habilitado && !venta && (
@@ -1335,19 +1361,34 @@ function DraftView({ carrito, patientData, onPatientChange, customerId, protocol
           {checkoutUrl ? (
             <div className="bg-[#E6F4F8] border border-[#C2DFE8] rounded-xl p-4 space-y-3">
               <p className="text-[10px] font-extrabold uppercase tracking-widest text-[#1F8383]">Protocolo listo para enviar</p>
-              {enviadoVambe && (
-                <p className="text-xs font-semibold text-emerald-700 bg-emerald-50 border border-emerald-200 rounded-lg px-3 py-2">
-                  <Check size={12} className="inline -mt-0.5 mr-1" />Enviado por WhatsApp a {patientData.nombre?.trim() || "tu paciente"}.
-                </p>
-              )}
+              {estadoEnvio && (() => {
+                const quien = patientData.nombre?.trim() || "tu paciente";
+                const f = estadoEnvio.fase;
+                if (f === "fallo") return (
+                  <div role="alert" className="text-xs bg-amber-50 border border-amber-300 rounded-lg px-3 py-2 space-y-0.5">
+                    <p className="font-bold text-amber-800">No se pudo enviar por WhatsApp</p>
+                    <p className="text-amber-800 leading-snug">{estadoEnvio.motivo} Puedes mandárselo tú desde tu WhatsApp.</p>
+                  </div>
+                );
+                const texto = f === "leido" ? `${quien} ya lo leyó`
+                  : f === "entregado" ? `Entregado a ${quien}`
+                  : f === "enviado" ? `Enviado a ${quien}`
+                  : `Enviando a ${quien}…`;
+                const marca = f === "leido" ? "✓✓" : f === "entregado" ? "✓✓" : f === "enviado" ? "✓" : "";
+                return (
+                  <p role="status" className={`text-xs font-semibold rounded-lg px-3 py-2 border ${f === "pendiente" ? "text-[#1b3f7a] bg-white border-[#C2DFE8]" : "text-emerald-700 bg-emerald-50 border-emerald-200"}`}>
+                    {marca && <span className={`mr-1.5 font-extrabold ${f === "leido" ? "text-sky-500" : ""}`}>{marca}</span>}{texto}
+                  </p>
+                );
+              })()}
               {/* Acción principal: WhatsApp (si ya salió por Vambe, queda para reenviar por tu cuenta) */}
               {whatsappUrl ? (
                 <>
                   <button onClick={() => window.open(whatsappUrl, "_blank")}
-                    className={enviadoVambe
+                    className={enviadoVambe && estadoEnvio?.fase !== "fallo"
                       ? "w-full border border-[#25D366] text-[#128C7E] bg-white text-sm py-2.5 rounded-lg font-semibold hover:bg-[#F0FBF4] transition-colors flex items-center justify-center gap-2"
                       : "w-full bg-[#25D366] text-white text-sm py-2.5 rounded-lg font-semibold hover:bg-[#1ebe5b] transition-colors flex items-center justify-center gap-2"}>
-                    <MessageCircle size={15} /> {enviadoVambe ? "Abrir WhatsApp por mi cuenta" : "Abrir WhatsApp"}
+                    <MessageCircle size={15} /> {estadoEnvio?.fase === "fallo" ? "Enviarlo desde mi WhatsApp" : enviadoVambe ? "Abrir WhatsApp por mi cuenta" : "Abrir WhatsApp"}
                   </button>
                   {/* Salida de emergencia, a propósito discreta: el camino bueno es
                       WhatsApp. Esto queda para cuando no se abre — pasa en laptops

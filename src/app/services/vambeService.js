@@ -121,6 +121,40 @@ custom_field_values: [
 //
 // Devuelve lo que responda Vambe (trae messageId cuando el mensaje queda en cola). Lanza error con el
 // motivo si Vambe lo rechaza (TEMPLATE_NOT_FOUND, INVALID_PHONE_NUMBER, 429…).
+// Estado de un mensaje ya enviado: accepted → sent → delivered → read, o failed con `failedReason`.
+// Devuelve null si Vambe no lo conoce todavía.
+export async function estadoMensajeWhatsApp(messageId) {
+  if (!process.env.VAMBE_API_KEY) throw new Error('[Vambe] Falta VAMBE_API_KEY');
+  const res = await fetch(`${VAMBE_API_URL}/whatsapp/message/status/${encodeURIComponent(messageId)}`, {
+    headers: getHeaders(),
+    cache: 'no-store',
+  });
+  if (res.status === 404) return null;
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) {
+    const e = new Error(`[Vambe] estado falló [${res.status}]: ${JSON.stringify(data)}`);
+    e.status = res.status;
+    throw e;
+  }
+  return data;
+}
+
+// Explica en español, para el profesional, por qué Vambe/WhatsApp no entregó un mensaje.
+export function motivoLegible(texto) {
+  const t = String(texto || '').toLowerCase();
+  if (/opted out|opt-out|opt out/.test(t))
+    return 'Tu paciente pidió no recibir mensajes por WhatsApp de Vitahub.';
+  if (/undeliverable|no registrado|not registered|incorrect|invalid.*(phone|number)|invalid_phone/.test(t))
+    return 'Ese número no parece tener WhatsApp, o no puede recibir mensajes. Revisa que esté bien escrito.';
+  if (/24|re-?engagement|window/.test(t))
+    return 'WhatsApp no permitió enviar el mensaje a este contacto en este momento.';
+  if (/template/.test(t))
+    return 'Hubo un problema con la plantilla del mensaje. Avísanos para corregirlo.';
+  if (/429|too many|rate/.test(t))
+    return 'Se mandaron demasiados mensajes seguidos. Espera un momento.';
+  return 'WhatsApp no pudo entregar el mensaje.';
+}
+
 export async function enviarPlantillaWhatsApp({ phone, templateName, variables, contactName }) {
   if (!process.env.VAMBE_API_KEY) throw new Error('[Vambe] Falta VAMBE_API_KEY');
   if (!templateName) throw new Error('[Vambe] Falta el nombre de la plantilla');
