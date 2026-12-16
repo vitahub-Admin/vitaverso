@@ -58,7 +58,7 @@ h1{font-weight:900;font-size:clamp(32px,4.6vw,50px);line-height:1.05;letter-spac
 .share{position:absolute;z-index:5;left:0;right:0;bottom:5cqw;text-align:center}
 .share button{all:unset;cursor:pointer;display:inline-flex;gap:2cqw;align-items:center;font-weight:700;font-size:4.4cqw;padding:2cqw 4cqw;border-radius:99px;color:var(--fg)}
 .share button:focus-visible{outline:2px solid currentColor;outline-offset:2px}
-.share .cta{display:flex;margin:0 5cqw;width:calc(100% - 10cqw);background:#fff;color:#0D2133;justify-content:center;font-size:4.6cqw;padding:3.6cqw}
+.share .cta{box-sizing:border-box;display:flex;margin:0 5cqw;width:calc(100% - 10cqw);background:#fff;color:#0D2133;justify-content:center;font-size:4.6cqw;padding:3.6cqw}
 .tap{position:absolute;z-index:4;top:14cqw;bottom:16cqw;width:38%}
 .tap.l{left:0}.tap.r{right:0}
 
@@ -170,7 +170,24 @@ footer{padding:24px max(5vw,16px);font-size:13px;color:var(--soft)}
 .pt small{display:block;color:var(--amberink);font-size:12px;font-weight:700}
 .stats{display:flex;gap:8px 18px;flex-wrap:wrap}
 pre{background:var(--card);border-radius:12px;padding:12px 14px;font-size:12.5px;overflow:auto;max-height:260px;margin:10px 0 0}
-body.vista-pro .equipo,body.vista-pro .quien,body.vista-pro .solo-equipo{display:none}
+body.vista-pro .equipo,body.vista-pro .quien,body.vista-pro .solo-equipo,body.vista-pro .izq,body.vista-pro section:not(#compartir){display:none}
+/* Vista final: solo la historia, como se vería en el celular; "Compartir" abre una hoja con la imagen */
+body.vista-pro{background:var(--navy)}
+body.vista-pro .hero{min-height:100dvh;display:grid;place-items:center;padding:16px}
+body.vista-pro .hero .wrap{display:block;width:100%;max-width:none}
+body.vista-pro .hero .wrap>.phone{margin-inline:auto}
+body.vista-pro .phone{width:min(420px,calc((100dvh - 32px) * 9 / 16));max-height:none}
+@media(max-width:600px){body.vista-pro .hero{padding:0;display:block}body.vista-pro .phone{width:100%;height:100dvh;aspect-ratio:auto;border-radius:0;padding:0;box-shadow:none;max-height:none}body.vista-pro .stage{border-radius:0}}
+body.vista-pro #compartir{display:none;position:fixed;inset:0;z-index:50;overflow:auto;background:#0A1A29;border:0;padding-block:22px}
+body.vista-pro.hoja #compartir{display:block}
+body.vista-pro #compartir .wrap{grid-template-columns:minmax(0,1fr);color:#fff}
+body.vista-pro #compartir h2 small{color:#B9C6D3}
+body.vista-pro #compartir .cap-box{background:#16304A;color:#C9D5E2}
+body.vista-pro #compartir .seg{background:#16304A}
+body.vista-pro #compartir .seg button{color:#B9C6D3}
+.cerrar{display:none}
+body.vista-pro .cerrar{all:unset;cursor:pointer;display:block;width:fit-content;font-weight:700;font-size:15px;color:#fff;background:#16304A;border-radius:10px;padding:8px 16px;margin:0 0 14px}
+body.vista-pro .cerrar:focus-visible{outline:2px solid var(--teal);outline-offset:2px}
 body:not(.vista-pro) .solo-pro{display:none}
 .enlace{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:14px 0 0}
 .enlace input{font:inherit;font-size:13px;color:#fff;background:#16304A;border:1px solid #2A4763;border-radius:10px;padding:8px 12px;flex:1 1 16em;min-width:0}
@@ -184,15 +201,15 @@ body:not(.vista-pro) .solo-pro{display:none}
 
 <header class="hero band">
   <div class="wrap">
-    <div>
+    <div class="izq">
       <h1><span class="solo-equipo">Tu año en Vitahub: el Recap para profesionales</span><span class="solo-pro">Tu año en Vitahub</span></h1>
       <p class="lead solo-equipo">Un recorrido corto, en historias, con lo que cada profesional hizo en el año, y una imagen lista para compartir. Vita lo va narrando y se posa en cada globo. Aquí está armado con los datos reales de 2026 de Rosa; abajo se puede personalizar y ver cómo quedaría para otros perfiles.</p>
       <p class="lead solo-pro">Este es tu año en Vitahub: lo que hiciste con tus pacientes, contado por Vita. Si quieres compartirlo, tú eliges qué se ve y qué no.</p>
       <p class="hint">Toca el lado derecho de la pantalla para avanzar y el izquierdo para volver. Si dejas presionado, se detiene. También funcionan las flechas <kbd>←</kbd> <kbd>→</kbd>.</p>
       <p class="quien"><label for="perfil">Ver como</label>
         <select id="perfil"><option value="rosa">Rosa, Nutricionista (datos reales)</option><option value="andres">Andrés, Médico (ejemplo con mucho volumen)</option><option value="paola">Paola, Nutricionista nueva (ejemplo con pocos datos)</option></select></p>
-      <div class="enlace solo-equipo"><input type="text" id="enlace-pro" readonly aria-label="Enlace de lo que vería el profesional"><button class="btn" id="copiar-enlace" type="button">Copiar enlace</button><a class="btn" id="abrir-enlace" href="#" target="_blank" rel="noopener">Abrir como profesional</a></div>
-      <p class="hint solo-equipo" style="margin-top:8px">Es la misma página sin las notas del equipo: solo la historia, la imagen para compartir y el panel para personalizar.</p>
+      <div class="enlace solo-equipo"><input type="text" id="enlace-pro" readonly aria-label="Enlace de lo que vería el profesional"><button class="btn" id="copiar-enlace" type="button">Copiar enlace</button><a class="btn" id="abrir-enlace" href="#" target="_blank" rel="noopener">Abrir vista del celular</a></div>
+      <p class="hint solo-equipo" style="margin-top:8px">Es la vista final, la que vería en su celular: solo la historia a pantalla completa. Al tocar "Compartir" se abre su imagen.</p>
     </div>
     <div class="phone">
       <div class="stage" id="stage" aria-live="polite">
@@ -208,7 +225,7 @@ body:not(.vista-pro) .solo-pro{display:none}
 
 <section class="band" id="compartir">
   <div class="wrap">
-    <h2><span class="solo-equipo">Lo que compartiría <span id="quien-comparte">Rosa</span></span><span class="solo-pro">Lo que vas a compartir</span><small class="solo-equipo">Es la imagen que sale del botón "Compartir mi Recap". Solo trae lo que ella eligió mostrar.</small><small class="solo-pro">Esta imagen sale del botón "Compartir". Solo trae lo que tú elijas mostrar, nunca dinero ni datos de tus pacientes.</small></h2>
+    <h2><button type="button" class="cerrar" id="cerrar-hoja">← Volver</button><span class="solo-equipo">Lo que compartiría <span id="quien-comparte">Rosa</span></span><span class="solo-pro">Lo que vas a compartir</span><small class="solo-equipo">Es la imagen que sale del botón "Compartir mi Recap". Solo trae lo que ella eligió mostrar.</small><small class="solo-pro">Esta imagen sale del botón "Compartir". Solo trae lo que tú elijas mostrar, nunca dinero ni datos de tus pacientes.</small></h2>
     <div>
       <div class="seg" role="group" aria-label="Formato">
         <button type="button" data-fmt="historia" aria-pressed="true">Historia (9:16)</button>
@@ -565,7 +582,11 @@ async function compartir() {
     try { if (navigator.canShare && navigator.canShare({ files: [f] })) await navigator.share({ files: [f], text: textoSugerido() }); else if (navigator.share) await navigator.share({ text: textoSugerido(), url: location.href }); else document.getElementById("descargar").click(); } catch (_) {}
   });
 }
-document.addEventListener("click", e => { if (e.target.closest("[data-share]")) { document.getElementById("compartir").scrollIntoView({ behavior: reduce ? "auto" : "smooth" }); } });
+const abrirHoja = () => { document.body.classList.add("hoja"); pausar(true); document.getElementById("compartir").scrollTop = 0; };
+const cerrarHoja = () => { document.body.classList.remove("hoja"); pausar(false); };
+document.addEventListener("click", e => { if (e.target.closest("[data-share]")) { if (document.body.classList.contains("vista-pro")) abrirHoja(); else document.getElementById("compartir").scrollIntoView({ behavior: reduce ? "auto" : "smooth" }); } });
+document.getElementById("cerrar-hoja").addEventListener("click", cerrarHoja);
+addEventListener("keydown", e => { if (e.key === "Escape" && document.body.classList.contains("hoja")) cerrarHoja(); });
 document.querySelectorAll("[data-fmt]").forEach(b => b.addEventListener("click", () => { fmt = b.dataset.fmt; document.querySelectorAll("[data-fmt]").forEach(x => x.setAttribute("aria-pressed", x === b)); dibujarTarjeta(); }));
 
 /* ============ 6. El panel de personalización ============ */
