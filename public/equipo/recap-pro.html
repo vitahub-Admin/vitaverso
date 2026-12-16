@@ -136,15 +136,15 @@ footer{padding:24px max(5vw,16px);font-size:13px;color:var(--soft)}
 .seg button[aria-pressed=true]{background:var(--navy);color:#fff}
 .seg button:focus-visible,.btn:focus-visible,.pal button:focus-visible{outline:2px solid var(--teal);outline-offset:2px}
 .share-demo{display:grid;grid-template-columns:auto minmax(0,1fr);gap:clamp(20px,4vw,48px);align-items:start}
-.ig{width:min(300px,80vw);background:#000;border-radius:26px;padding:8px;box-shadow:0 14px 40px rgba(0,0,0,.28)}
+.ig{position:relative;width:min(300px,80vw);background:#000;border-radius:26px;padding:8px;box-shadow:0 14px 40px rgba(0,0,0,.28)}
 .ig .cv{border-radius:19px;overflow:hidden;position:relative;background:#111}
 .ig canvas{display:block;width:100%;height:auto}
-.ig .hd{position:absolute;z-index:2;left:0;right:0;top:0;display:flex;align-items:center;gap:8px;padding:10px 12px;color:#fff;font-size:12px;font-weight:700;background:linear-gradient(rgba(0,0,0,.35),transparent)}
+.ig .hd{position:absolute;z-index:2;left:8px;right:8px;top:8px;border-radius:19px 19px 0 0;display:flex;align-items:center;gap:8px;padding:10px 12px;color:#fff;font-size:12px;font-weight:700;background:linear-gradient(rgba(0,0,0,.35),transparent)}
 .ig .av{width:26px;height:26px;border-radius:50%;background:#fff;color:var(--navy);display:grid;place-items:center;font-weight:900;font-size:13px}
 .ig .ft{position:absolute;z-index:2;left:10px;right:10px;bottom:10px;border:1px solid rgba(255,255,255,.7);border-radius:99px;color:#fff;font-size:12px;padding:8px 14px;background:rgba(0,0,0,.18)}
 .ig.post{border-radius:14px;background:var(--card);padding:0;color:var(--ink);box-shadow:0 4px 18px rgba(0,0,0,.12);overflow:hidden;width:min(340px,86vw)}
 .ig.post .cv{border-radius:0}
-.ig.post .hd{position:static;background:none;color:var(--ink);padding:10px 12px}
+.ig.post .hd{position:static;border-radius:0;background:none;color:var(--ink);padding:10px 12px}
 .ig.post .ft{display:none}
 .ig.post .cap{padding:10px 12px 14px;font-size:13px;line-height:1.45}
 .ig .cap{display:none}.ig.post .cap{display:block}
@@ -170,6 +170,12 @@ footer{padding:24px max(5vw,16px);font-size:13px;color:var(--soft)}
 .pt small{display:block;color:var(--amberink);font-size:12px;font-weight:700}
 .stats{display:flex;gap:8px 18px;flex-wrap:wrap}
 pre{background:var(--card);border-radius:12px;padding:12px 14px;font-size:12.5px;overflow:auto;max-height:260px;margin:10px 0 0}
+body.vista-pro .equipo,body.vista-pro .quien,body.vista-pro .solo-equipo{display:none}
+body:not(.vista-pro) .solo-pro{display:none}
+.enlace{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:14px 0 0}
+.enlace input{font:inherit;font-size:13px;color:#fff;background:#16304A;border:1px solid #2A4763;border-radius:10px;padding:8px 12px;flex:1 1 16em;min-width:0}
+.enlace .btn{background:var(--teal);color:#06292A}
+.enlace a.btn{background:transparent;border:1px solid #2A4763;color:#fff;text-decoration:none}
 @media(max-width:860px){.hero .wrap{grid-template-columns:minmax(0,1fr)}.phone{grid-row:2}section .wrap{grid-template-columns:minmax(0,1fr)}.share-demo{grid-template-columns:minmax(0,1fr)}.pt{grid-template-columns:auto minmax(0,1fr)}.pt input[type=text]{grid-column:1/-1}}
 @media(max-width:600px){.grid2{grid-template-columns:minmax(0,1fr)}}
 </style>
@@ -179,11 +185,14 @@ pre{background:var(--card);border-radius:12px;padding:12px 14px;font-size:12.5px
 <header class="hero band">
   <div class="wrap">
     <div>
-      <h1>Tu año en Vitahub: el Recap para profesionales</h1>
-      <p class="lead">Un recorrido corto, en historias, con lo que cada profesional hizo en el año, y una imagen lista para compartir. Vita lo va narrando y se posa en cada globo. Aquí está armado con los datos reales de 2026 de Rosa; abajo se puede personalizar y ver cómo quedaría para otros perfiles.</p>
+      <h1><span class="solo-equipo">Tu año en Vitahub: el Recap para profesionales</span><span class="solo-pro">Tu año en Vitahub</span></h1>
+      <p class="lead solo-equipo">Un recorrido corto, en historias, con lo que cada profesional hizo en el año, y una imagen lista para compartir. Vita lo va narrando y se posa en cada globo. Aquí está armado con los datos reales de 2026 de Rosa; abajo se puede personalizar y ver cómo quedaría para otros perfiles.</p>
+      <p class="lead solo-pro">Este es tu año en Vitahub: lo que hiciste con tus pacientes, contado por Vita. Si quieres compartirlo, tú eliges qué se ve y qué no.</p>
       <p class="hint">Toca el lado derecho de la pantalla para avanzar y el izquierdo para volver. Si dejas presionado, se detiene. También funcionan las flechas <kbd>←</kbd> <kbd>→</kbd>.</p>
       <p class="quien"><label for="perfil">Ver como</label>
         <select id="perfil"><option value="rosa">Rosa, Nutricionista (datos reales)</option><option value="andres">Andrés, Médico (ejemplo con mucho volumen)</option><option value="paola">Paola, Nutricionista nueva (ejemplo con pocos datos)</option></select></p>
+      <div class="enlace solo-equipo"><input type="text" id="enlace-pro" readonly aria-label="Enlace de lo que vería el profesional"><button class="btn" id="copiar-enlace" type="button">Copiar enlace</button><a class="btn" id="abrir-enlace" href="#" target="_blank" rel="noopener">Abrir como profesional</a></div>
+      <p class="hint solo-equipo" style="margin-top:8px">Es la misma página sin las notas del equipo: solo la historia, la imagen para compartir y el panel para personalizar.</p>
     </div>
     <div class="phone">
       <div class="stage" id="stage" aria-live="polite">
@@ -199,7 +208,7 @@ pre{background:var(--card);border-radius:12px;padding:12px 14px;font-size:12.5px
 
 <section class="band" id="compartir">
   <div class="wrap">
-    <h2>Lo que compartiría <span id="quien-comparte">Rosa</span><small>Es la imagen que sale del botón "Compartir mi Recap". Solo trae lo que ella eligió mostrar.</small></h2>
+    <h2><span class="solo-equipo">Lo que compartiría <span id="quien-comparte">Rosa</span></span><span class="solo-pro">Lo que vas a compartir</span><small class="solo-equipo">Es la imagen que sale del botón "Compartir mi Recap". Solo trae lo que ella eligió mostrar.</small><small class="solo-pro">Esta imagen sale del botón "Compartir". Solo trae lo que tú elijas mostrar, nunca dinero ni datos de tus pacientes.</small></h2>
     <div>
       <div class="seg" role="group" aria-label="Formato">
         <button type="button" data-fmt="historia" aria-pressed="true">Historia (9:16)</button>
@@ -223,7 +232,7 @@ pre{background:var(--card);border-radius:12px;padding:12px 14px;font-size:12.5px
 
 <section class="band">
   <div class="wrap">
-    <h2>Personalizar<small>Todo lo que cambia de un profesional a otro. Cada cambio se ve de inmediato en las historias y en la imagen.</small></h2>
+    <h2>Personalizar<small class="solo-equipo">Todo lo que cambia de un profesional a otro. Cada cambio se ve de inmediato en las historias y en la imagen.</small><small class="solo-pro">Cambia lo que quieras: tu nombre, los colores, qué pantallas se ven y lo que dice Vita. Lo ves al instante.</small></h2>
     <div class="panel">
       <div>
         <h3>Nombre</h3>
@@ -242,7 +251,7 @@ pre{background:var(--card);border-radius:12px;padding:12px 14px;font-size:12.5px
         <h3>Datos de la imagen para compartir (hasta 3)</h3>
         <div class="stats" id="stats"></div>
       </div>
-      <div>
+      <div class="equipo">
         <h3>Configuración</h3>
         <p style="font-size:15px;color:var(--soft);margin:0 0 8px">Esto es lo único que se guarda por profesional. Con este bloque y sus cifras se arma todo.</p>
         <div class="row"><button class="btn sec" id="copiar-config" type="button">Copiar configuración</button><button class="btn sec" id="ver-config" type="button">Ver</button></div>
@@ -252,7 +261,7 @@ pre{background:var(--card);border-radius:12px;padding:12px 14px;font-size:12.5px
   </div>
 </section>
 
-<section class="band">
+<section class="equipo band">
   <div class="wrap">
     <h2>Qué muestra<small>Todo sale de datos que ya tenemos, del 1 de enero al día de hoy.</small></h2>
     <div class="scroll">
@@ -272,7 +281,7 @@ pre{background:var(--card);border-radius:12px;padding:12px 14px;font-size:12.5px
   </div>
 </section>
 
-<section class="band">
+<section class="equipo band">
   <div class="wrap">
     <h2>Qué no muestra<small>Es para compartir, así que nada que sea dinero o de un paciente.</small></h2>
     <div class="grid2">
@@ -282,7 +291,7 @@ pre{background:var(--card);border-radius:12px;padding:12px 14px;font-size:12.5px
   </div>
 </section>
 
-<section class="band ask">
+<section class="equipo band ask">
   <div class="wrap">
     <h2>Para validar</h2>
     <ol>
@@ -296,7 +305,7 @@ pre{background:var(--card);border-radius:12px;padding:12px 14px;font-size:12.5px
   </div>
 </section>
 
-<footer>Mockup para el equipo de Vitahub. No es público ni se indexa. Los datos de Rosa Elizabeth Mota Ortega son reales, al 16 de diciembre de 2026, solo conteos. Los perfiles de Andrés y Paola son de ejemplo.</footer>
+<footer class="equipo">Mockup para el equipo de Vitahub. No es público ni se indexa. Los datos de Rosa Elizabeth Mota Ortega son reales, al 16 de diciembre de 2026, solo conteos. Los perfiles de Andrés y Paola son de ejemplo.</footer>
 
 <script>
 /* ============ 1. Datos de cada profesional (lo que viene de las consultas) ============ */
@@ -513,7 +522,7 @@ function dibujarTarjeta() {
   const g = c.createLinearGradient(0, 0, W * .4, H); g.addColorStop(0, col.c1); g.addColorStop(1, col.c2); c.fillStyle = g; c.fillRect(0, 0, W, H);
   let rg = c.createRadialGradient(W * .2, H * .08, 0, W * .2, H * .08, W * .9); rg.addColorStop(0, "rgba(255,255,255,.22)"); rg.addColorStop(1, "rgba(255,255,255,0)"); c.fillStyle = rg; c.fillRect(0, 0, W, H);
   c.fillStyle = col.fg; c.textAlign = "left"; c.textBaseline = "alphabetic";
-  const pad = 90, st = fmt === "historia", L = st ? { lab: 210, yT: 380, vy: 350, y0: 730, y1: H - 490, lin: H - 410, f1: H - 340, f2: H - 285 } : { lab: 105, yT: 250, vy: 190, y0: 560, y1: H - 230, lin: H - 205, f1: H - 135, f2: H - 80 };
+  const pad = 90, st = fmt === "historia", L = st ? { lab: 290, yT: 420, vy: 390, y0: 770, y1: H - 490, lin: H - 410, f1: H - 340, f2: H - 285 } : { lab: 105, yT: 250, vy: 190, y0: 560, y1: H - 230, lin: H - 205, f1: H - 135, f2: H - 80 };
   c.font = `900 44px ${FAM}`; c.globalAlpha = .9; c.fillText("Vitahub Pro", pad, L.lab); c.globalAlpha = 1;
   c.font = `400 76px ${FAM}`; const yT = L.yT; c.fillText(`Mi ${R.anio} en Vitahub`, pad, yT);
   const nombre = CONFIG.nombreMostrado || R.nombre; const sN = ajusta(c, nombre, W - pad * 2, FAM, 900, 170, 80); c.font = `900 ${sN}px ${FAM}`; c.fillText(nombre, pad, yT + sN + 10);
@@ -587,6 +596,15 @@ document.getElementById("copiar-config").addEventListener("click", async e => { 
 document.getElementById("ver-config").addEventListener("click", e => { const p = document.getElementById("config-json"); p.hidden = !p.hidden; e.target.textContent = p.hidden ? "Ver" : "Ocultar"; });
 document.getElementById("perfil").addEventListener("change", e => { perfil = e.target.value; R = PERFILES[perfil]; CONFIG = nuevaConfig(R); refrescar(false); });
 
+/* Enlace de lo que vería el profesional: ?vista=pro&perfil=<id> */
+const params = new URLSearchParams(location.search);
+if (params.get("vista") === "pro") document.body.classList.add("vista-pro");
+if (PERFILES[params.get("perfil")]) { perfil = params.get("perfil"); R = PERFILES[perfil]; CONFIG = nuevaConfig(R); document.getElementById("perfil").value = perfil; }
+function enlacePro() { const u = new URL(location.href); u.search = ""; u.hash = ""; u.searchParams.set("vista", "pro"); u.searchParams.set("perfil", perfil); return u.toString(); }
+function pintarEnlace() { const e = enlacePro(); document.getElementById("enlace-pro").value = e; document.getElementById("abrir-enlace").href = e; }
+document.getElementById("copiar-enlace").addEventListener("click", async e => { try { await navigator.clipboard.writeText(enlacePro()); e.target.textContent = "Copiado"; setTimeout(() => e.target.textContent = "Copiar enlace", 1800); } catch (_) { document.getElementById("enlace-pro").select(); } });
+document.getElementById("perfil").addEventListener("change", pintarEnlace);
+pintarEnlace();
 refrescar(false);
 </script>
 </body>
