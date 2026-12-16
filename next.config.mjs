@@ -17,6 +17,8 @@ const nextConfig = {
         { source: "/:slug", has: enCart, destination: "/protocolo-paciente/:slug" },
         // El link principal: pro.vitahub.mx/cart/<slug>
         { source: "/cart/:slug", destination: "/protocolo-paciente/:slug" },
+        // La portada de pro.vitahub.mx es la landing estática de public/landing (cart.vitahub.mx ya se atendió arriba)
+        { source: "/", destination: "/landing/index.html" },
       ],
     };
   },
