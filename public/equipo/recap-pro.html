@@ -9,11 +9,11 @@
 <link href="https://fonts.googleapis.com/css2?family=Lato:wght@400;700;900&display=swap" rel="stylesheet">
 <style>
 /* VOICE  a team page to validate a mockup: warm, concrete, no hype
-   IDEA   "Tu año en Vitahub": stories like Mercado Libre's recap, narrated by Vita, who hops to each speech bubble
-   PICTURE a phone-sized story on the right, the plain list of what it shows and what it never shows on the left
-   COLOUR navy #0D2133 page band; each story slide its own brand colour (teal, violet, amber, navy), Vita white-teal glow
-   TYPE   Lato 900 for the big numbers and titles, Lato text, same as the Vita page
-   LAYOUT laptop: copy left, phone right; phone: phone first, copy below */
+   IDEA   "Tu año en Vitahub": stories narrated by Vita, plus the one picture the professional would actually post
+   PICTURE phone-sized story on the right; below it the share image in an Instagram frame; then the controls that make it theirs
+   COLOUR navy #0D2133 page band; five story palettes (mix, celeste, violeta, noche, ámbar); Vita white-teal glow
+   TYPE   Lato 900 for big numbers and titles, Lato text, same as the Vita page
+   LAYOUT laptop: copy left, phone right; sections below in the two-column notes pattern; phone: single column */
 :root{color-scheme:light dark;--bg:light-dark(#ffffff,#0B1220);--card:light-dark(#F6F8FA,#151F31);--ink:light-dark(#14202E,#E6ECF5);--soft:light-dark(#5B6470,#9AA7BA);--line:light-dark(#E3E8EE,#243149);--navy:#0D2133;--teal:#2BB9B8;--tealink:light-dark(#11605F,#7FD6D5);--tealbg:light-dark(#E9F7F7,#12292D);--amber:#F0A23B;--amberink:light-dark(#8A3F00,#F5B76A);--amberbg:light-dark(#FFF4E6,#2A2014);--violet:#5966D9}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
@@ -24,32 +24,23 @@ body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.6 Lato,system-ui
 .hero .wrap{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:clamp(24px,5vw,64px);align-items:center}
 h1{font-weight:900;font-size:clamp(32px,4.6vw,50px);line-height:1.05;letter-spacing:-.02em;margin:0 0 14px;text-wrap:balance}
 .lead{font-size:18px;color:#C9D5E2;margin:0 0 20px;max-width:34em}
-.hint{font-size:14px;color:#9FB3C6;margin:0}
+.hint{font-size:14px;color:#9FB3C6;margin:0 0 14px}
 .hint kbd{font:inherit;font-weight:700;background:#16304A;border-radius:6px;padding:1px 7px;color:#fff}
+.quien{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:0}
+.quien label{font-size:13px;font-weight:700;color:#9FB3C6;margin-right:2px}
+.quien select{font:inherit;font-size:15px;font-weight:700;color:#fff;background:#16304A;border:1px solid #2A4763;border-radius:10px;padding:8px 12px;max-width:100%}
 
 /* ---------- the phone ---------- */
 .phone{width:min(360px,88vw);aspect-ratio:9/16;max-height:82vh;border-radius:30px;background:#000;padding:7px;box-shadow:0 24px 60px rgba(0,0,0,.45);justify-self:center}
 .stage{position:relative;width:100%;height:100%;border-radius:24px;overflow:hidden;container-type:inline-size;color:#fff;user-select:none;-webkit-user-select:none;touch-action:manipulation;background:var(--navy)}
-.slide{position:absolute;inset:0;opacity:0;visibility:hidden;transition:opacity .45s ease,visibility 0s .45s;background:var(--bg1);display:block}
+.slide{position:absolute;inset:0;opacity:0;visibility:hidden;transition:opacity .45s ease,visibility 0s .45s;background:var(--bg1);color:var(--fg);display:block}
 .slide.on{opacity:1;visibility:visible;transition:opacity .45s ease}
 .slide::before{content:"";position:absolute;inset:0;background:radial-gradient(70% 45% at 20% 12%,rgba(255,255,255,.22),transparent 70%),radial-gradient(60% 40% at 90% 62%,rgba(255,255,255,.12),transparent 70%)}
-.s1{--bg1:linear-gradient(165deg,#0D2133 0%,#134E5C 100%)}
-.s2{--bg1:linear-gradient(165deg,#1E9C9B,#2BB9B8 70%,#5AD0CF)}
-.s3{--bg1:linear-gradient(165deg,#3E49B8,#5966D9 70%,#7F89E8)}
-.s4{--bg1:linear-gradient(165deg,#D9861F,#F0A23B 70%,#F7C170)}
-.s5{--bg1:linear-gradient(165deg,#0D2133,#1B3F5C 70%,#2A6A80)}
-.s6{--bg1:linear-gradient(165deg,#177E7D,#2BB9B8 60%,#8FE0DF)}
-.s7{--bg1:linear-gradient(165deg,#0D2133,#16304A 60%,#1E6B73)}
-.s4 .big,.s4 .t,.s4 .sub{color:#2A1700}
-.s4 .bubble{background:#FFF8EC}
-.s4 .rank,.s4 .share button{color:#2A1700}
-.s4 .rank em{background:rgba(42,23,0,.2)}
-.s4 .rank em b{background:#2A1700}
 .bars{position:absolute;z-index:6;left:4cqw;right:4cqw;top:3.2cqw;display:flex;gap:1.4cqw}
 .bars i{flex:1;height:.9cqw;background:rgba(255,255,255,.35);border-radius:9px;overflow:hidden}
 .bars i b{display:block;height:100%;width:0;background:#fff}
 .bars i.done b{width:100%}
-.top{position:absolute;z-index:6;left:4cqw;right:4cqw;top:7cqw;display:flex;justify-content:space-between;align-items:center;font-weight:900;font-size:4cqw;letter-spacing:.02em}
+.top{position:absolute;z-index:6;left:4cqw;right:4cqw;top:7cqw;display:flex;justify-content:space-between;align-items:center;font-weight:900;font-size:4cqw;letter-spacing:.02em;color:#fff;mix-blend-mode:normal}
 .top span{opacity:.9}
 .top button{all:unset;cursor:pointer;font-size:6cqw;line-height:1;opacity:.85;padding:1cqw 2cqw}
 .copy{position:absolute;z-index:2;left:0;right:0;top:21cqw;text-align:center;padding-inline:7cqw}
@@ -58,33 +49,32 @@ h1{font-weight:900;font-size:clamp(32px,4.6vw,50px);line-height:1.05;letter-spac
 .big.m{font-size:12cqw;line-height:1.05;text-wrap:balance}
 .sub{font-size:6.2cqw;line-height:1.2;margin:0;font-weight:400}
 .art{position:absolute;z-index:1;left:0;right:0;top:58cqw;display:grid;place-items:center;height:50cqw}
-.s4 .art{top:54cqw}
-.s5 .art{top:84cqw;height:34cqw}
-.s5 .bottle{width:20cqw}
-.s6 .art{top:70cqw}
+.slide[data-t=categoria] .art{top:54cqw}
+.slide[data-t=estrella] .art{top:84cqw;height:34cqw}
+.slide[data-t=estrella] .bottle{width:20cqw}
+.slide[data-t=propias] .art{top:70cqw}
 .bubble{position:absolute;z-index:3;left:var(--bx);top:var(--by);transform:translate(-50%,0) scale(.6);opacity:0;background:#FFF9EF;color:#1D2B3A;border-radius:999px;padding:2.6cqw 5cqw;font-size:4.2cqw;font-weight:700;width:max-content;max-width:72cqw;text-align:center;line-height:1.25;box-shadow:0 2cqw 6cqw rgba(0,0,0,.2);transition:opacity .35s ease .85s,transform .45s cubic-bezier(.3,1.6,.5,1) .85s}
 .slide.on .bubble{opacity:1;transform:translate(-50%,0) scale(1)}
 .share{position:absolute;z-index:5;left:0;right:0;bottom:5cqw;text-align:center}
-.share button{all:unset;cursor:pointer;display:inline-flex;gap:2cqw;align-items:center;font-weight:700;font-size:4.4cqw;padding:2cqw 4cqw;border-radius:99px}
-.share button:focus-visible{outline:2px solid #fff;outline-offset:2px}
-.share .cta{display:flex;margin:0 5cqw;width:calc(100% - 10cqw);background:#fff;color:#0D2133;justify-content:center;font-size:4.6cqw!important;padding:3.6cqw!important}
+.share button{all:unset;cursor:pointer;display:inline-flex;gap:2cqw;align-items:center;font-weight:700;font-size:4.4cqw;padding:2cqw 4cqw;border-radius:99px;color:var(--fg)}
+.share button:focus-visible{outline:2px solid currentColor;outline-offset:2px}
+.share .cta{display:flex;margin:0 5cqw;width:calc(100% - 10cqw);background:#fff;color:#0D2133;justify-content:center;font-size:4.6cqw;padding:3.6cqw}
 .tap{position:absolute;z-index:4;top:14cqw;bottom:16cqw;width:38%}
 .tap.l{left:0}.tap.r{right:0}
 
 /* art pieces */
 .dots{display:grid;grid-template-columns:repeat(10,1fr);gap:2cqw;width:72cqw}
-.dots i{aspect-ratio:1;border-radius:50%;background:rgba(255,255,255,.28);transition:background .3s,transform .3s}
-.dots i.f{background:#fff;transform:scale(1.08)}
+.dots i{aspect-ratio:1;border-radius:50%;background:color-mix(in srgb,var(--fg) 28%,transparent);transition:background .3s,transform .3s}
+.dots i.f{background:var(--fg);transform:scale(1.08)}
 .rank{width:76cqw;display:grid;gap:2.6cqw}
 .rank div{display:grid;gap:1cqw;font-size:3.9cqw;font-weight:700}
-.rank em{display:block;height:3.2cqw;border-radius:9px;background:rgba(0,0,0,.18);position:relative;overflow:hidden;font-style:normal}
-.rank em b{position:absolute;inset:0 auto 0 0;width:0;background:#fff;border-radius:9px;transition:width 1s cubic-bezier(.2,.8,.2,1) .5s}
+.rank em{display:block;height:3.2cqw;border-radius:9px;background:color-mix(in srgb,var(--fg) 22%,transparent);position:relative;overflow:hidden;font-style:normal}
+.rank em b{position:absolute;inset:0 auto 0 0;width:0;background:var(--fg);border-radius:9px;transition:width 1s cubic-bezier(.2,.8,.2,1) .5s}
 .slide.on .rank em b{width:var(--w)}
 .rank div:first-child{font-size:4.4cqw}
-.rank span{white-space:nowrap}
 .months{display:flex;align-items:flex-end;gap:1.6cqw;height:34cqw;width:78cqw}
-.months i{flex:1;background:rgba(255,255,255,.35);border-radius:3px 3px 0 0;height:0;transition:height .8s cubic-bezier(.2,.8,.2,1) .4s;position:relative}
-.months i.best{background:#fff}
+.months i{flex:1;background:color-mix(in srgb,var(--fg) 35%,transparent);border-radius:3px 3px 0 0;height:0;transition:height .8s cubic-bezier(.2,.8,.2,1) .4s}
+.months i.best{background:var(--fg)}
 .slide.on .months i{height:var(--h)}
 .months-l{display:flex;gap:1.6cqw;width:78cqw;margin-top:1.6cqw;font-size:3cqw;opacity:.85;text-align:center}
 .months-l span{flex:1}
@@ -120,7 +110,7 @@ h1{font-weight:900;font-size:clamp(32px,4.6vw,50px);line-height:1.05;letter-spac
 @keyframes salto{40%{transform:translateY(-4cqw) scale(1.1,.92)}70%{transform:translateY(0) scale(.92,1.1)}}
 @media(prefers-reduced-motion:reduce){.vita,.vita .in,.halo,.res,.mota,.shine{animation:none!important}.vita{transition:none}.slide,.bubble,.dots i,.rank em b,.months i,.stack i{transition:none!important}}
 
-/* ---------- team notes ---------- */
+/* ---------- notes and controls ---------- */
 section{border-bottom:1px solid var(--line)}
 section .wrap{display:grid;grid-template-columns:minmax(0,15em) minmax(0,1fr);gap:clamp(16px,4vw,48px)}
 h2{font-weight:900;font-size:clamp(24px,3vw,30px);line-height:1.1;letter-spacing:-.01em;margin:0}
@@ -135,14 +125,52 @@ td b{display:block}
 .box{background:var(--card);border-radius:16px;padding:16px 18px}
 .box h3{margin:0 0 8px;font-size:17px}
 .box ul{margin:0;font-size:15px}
-.no{background:var(--amberbg)}
-.no h3{color:var(--amberink)}
+.no{background:var(--amberbg)}.no h3{color:var(--amberink)}
 .ask{background:var(--amberbg)}
 .ask ol{margin:0;padding-left:1.3em}.ask li{margin-bottom:12px}
 .ask h2{color:var(--amberink)}
 code{font-size:.9em;background:var(--card);padding:1px 6px;border-radius:6px}
 footer{padding:24px max(5vw,16px);font-size:13px;color:var(--soft)}
-@media(max-width:860px){.hero .wrap{grid-template-columns:minmax(0,1fr)}.phone{grid-row:2}section .wrap{grid-template-columns:minmax(0,1fr)}}
+.seg{display:inline-flex;background:var(--card);border-radius:12px;padding:4px;gap:4px;margin:0 0 16px}
+.seg button{all:unset;cursor:pointer;font-weight:700;font-size:14px;padding:7px 14px;border-radius:9px;color:var(--soft)}
+.seg button[aria-pressed=true]{background:var(--navy);color:#fff}
+.seg button:focus-visible,.btn:focus-visible,.pal button:focus-visible{outline:2px solid var(--teal);outline-offset:2px}
+.share-demo{display:grid;grid-template-columns:auto minmax(0,1fr);gap:clamp(20px,4vw,48px);align-items:start}
+.ig{width:min(300px,80vw);background:#000;border-radius:26px;padding:8px;box-shadow:0 14px 40px rgba(0,0,0,.28)}
+.ig .cv{border-radius:19px;overflow:hidden;position:relative;background:#111}
+.ig canvas{display:block;width:100%;height:auto}
+.ig .hd{position:absolute;z-index:2;left:0;right:0;top:0;display:flex;align-items:center;gap:8px;padding:10px 12px;color:#fff;font-size:12px;font-weight:700;background:linear-gradient(rgba(0,0,0,.35),transparent)}
+.ig .av{width:26px;height:26px;border-radius:50%;background:#fff;color:var(--navy);display:grid;place-items:center;font-weight:900;font-size:13px}
+.ig .ft{position:absolute;z-index:2;left:10px;right:10px;bottom:10px;border:1px solid rgba(255,255,255,.7);border-radius:99px;color:#fff;font-size:12px;padding:8px 14px;background:rgba(0,0,0,.18)}
+.ig.post{border-radius:14px;background:var(--card);padding:0;color:var(--ink);box-shadow:0 4px 18px rgba(0,0,0,.12);overflow:hidden;width:min(340px,86vw)}
+.ig.post .cv{border-radius:0}
+.ig.post .hd{position:static;background:none;color:var(--ink);padding:10px 12px}
+.ig.post .ft{display:none}
+.ig.post .cap{padding:10px 12px 14px;font-size:13px;line-height:1.45}
+.ig .cap{display:none}.ig.post .cap{display:block}
+.row{display:flex;gap:10px;flex-wrap:wrap;margin:0 0 14px}
+.btn{all:unset;cursor:pointer;font-weight:700;font-size:14px;padding:9px 16px;border-radius:10px;background:var(--navy);color:#fff}
+.btn.sec{background:var(--tealbg);color:var(--tealink)}
+.cap-box{background:var(--card);border-radius:14px;padding:12px 14px;font-size:14px;color:var(--soft);white-space:pre-wrap}
+.panel{display:grid;gap:22px}
+.panel h3{font-size:15px;margin:0 0 8px;text-transform:uppercase;letter-spacing:.06em;color:var(--soft)}
+.fld{display:grid;gap:6px;max-width:26em}
+.fld label{font-size:13px;font-weight:700;color:var(--soft)}
+.fld input[type=text],.fld select{font:inherit;font-size:15px;padding:9px 12px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink)}
+.chk{display:flex;gap:8px;align-items:center;font-size:15px}
+.pal{display:flex;gap:10px;flex-wrap:wrap}
+.pal button{all:unset;cursor:pointer;display:grid;gap:6px;justify-items:center;font-size:13px;font-weight:700;color:var(--soft)}
+.pal i{display:block;width:56px;height:56px;border-radius:14px;border:3px solid transparent;background:var(--c)}
+.pal button[aria-pressed=true] i{border-color:var(--ink)}
+.pal button[aria-pressed=true]{color:var(--ink)}
+.pantallas{display:grid;gap:8px}
+.pt{display:grid;grid-template-columns:auto minmax(8em,12em) minmax(0,1fr);gap:10px;align-items:center;background:var(--card);border-radius:12px;padding:8px 12px}
+.pt.off{opacity:.55}
+.pt input[type=text]{font:inherit;font-size:14px;padding:6px 10px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--ink);width:100%}
+.pt small{display:block;color:var(--amberink);font-size:12px;font-weight:700}
+.stats{display:flex;gap:8px 18px;flex-wrap:wrap}
+pre{background:var(--card);border-radius:12px;padding:12px 14px;font-size:12.5px;overflow:auto;max-height:260px;margin:10px 0 0}
+@media(max-width:860px){.hero .wrap{grid-template-columns:minmax(0,1fr)}.phone{grid-row:2}section .wrap{grid-template-columns:minmax(0,1fr)}.share-demo{grid-template-columns:minmax(0,1fr)}.pt{grid-template-columns:auto minmax(0,1fr)}.pt input[type=text]{grid-column:1/-1}}
 @media(max-width:600px){.grid2{grid-template-columns:minmax(0,1fr)}}
 </style>
 </head>
@@ -152,13 +180,15 @@ footer{padding:24px max(5vw,16px);font-size:13px;color:var(--soft)}
   <div class="wrap">
     <div>
       <h1>Tu año en Vitahub: el Recap para profesionales</h1>
-      <p class="lead">Un recorrido corto, en historias, con lo que cada profesional hizo en el año. Vita lo va narrando y se posa en cada globo. Cada profesional puede compartirlo. Aquí está armado con los datos reales de 2026 de Rosa, para que el equipo lo revise.</p>
+      <p class="lead">Un recorrido corto, en historias, con lo que cada profesional hizo en el año, y una imagen lista para compartir. Vita lo va narrando y se posa en cada globo. Aquí está armado con los datos reales de 2026 de Rosa; abajo se puede personalizar y ver cómo quedaría para otros perfiles.</p>
       <p class="hint">Toca el lado derecho de la pantalla para avanzar y el izquierdo para volver. Si dejas presionado, se detiene. También funcionan las flechas <kbd>←</kbd> <kbd>→</kbd>.</p>
+      <p class="quien"><label for="perfil">Ver como</label>
+        <select id="perfil"><option value="rosa">Rosa, Nutricionista (datos reales)</option><option value="andres">Andrés, Médico (ejemplo con mucho volumen)</option><option value="paola">Paola, Nutricionista nueva (ejemplo con pocos datos)</option></select></p>
     </div>
     <div class="phone">
       <div class="stage" id="stage" aria-live="polite">
         <div class="bars" id="bars"></div>
-        <div class="top"><span>Vitahub Pro</span><button id="mute" type="button" aria-label="Reiniciar">↺</button></div>
+        <div class="top"><span>Vitahub Pro</span><button id="mute" type="button" aria-label="Volver a empezar">↺</button></div>
         <div id="slides"></div>
         <div class="tap l" id="prev"></div><div class="tap r" id="next"></div>
         <div class="vita" id="vita" aria-hidden="true"><div class="in"><i class="halo"></i><i class="res"></i><i class="core"></i><i class="mota"></i><i class="mota"></i><i class="mota"></i></div></div>
@@ -167,20 +197,75 @@ footer{padding:24px max(5vw,16px);font-size:13px;color:var(--soft)}
   </div>
 </header>
 
+<section class="band" id="compartir">
+  <div class="wrap">
+    <h2>Lo que compartiría <span id="quien-comparte">Rosa</span><small>Es la imagen que sale del botón "Compartir mi Recap". Solo trae lo que ella eligió mostrar.</small></h2>
+    <div>
+      <div class="seg" role="group" aria-label="Formato">
+        <button type="button" data-fmt="historia" aria-pressed="true">Historia (9:16)</button>
+        <button type="button" data-fmt="post" aria-pressed="false">Publicación (4:5)</button>
+      </div>
+      <div class="share-demo">
+        <div class="ig" id="ig">
+          <div class="hd"><span class="av" id="ig-av">R</span><span id="ig-name">Rosa</span><span style="opacity:.7;font-weight:400">· Ahora</span></div>
+          <div class="cv"><canvas id="card" width="1080" height="1920" aria-label="Imagen para compartir"></canvas><div class="ft">Enviar mensaje</div></div>
+          <div class="cap" id="ig-cap"></div>
+        </div>
+        <div>
+          <div class="row"><button class="btn" id="descargar" type="button">Descargar imagen</button><button class="btn sec" id="compartir-img" type="button">Compartir…</button><button class="btn sec" id="copiar-texto" type="button">Copiar texto</button></div>
+          <p style="font-size:15px;color:var(--soft)">Texto sugerido para acompañarla:</p>
+          <div class="cap-box" id="texto-sugerido"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="band">
+  <div class="wrap">
+    <h2>Personalizar<small>Todo lo que cambia de un profesional a otro. Cada cambio se ve de inmediato en las historias y en la imagen.</small></h2>
+    <div class="panel">
+      <div>
+        <h3>Nombre</h3>
+        <div class="fld"><label for="c-nombre">Cómo se le llama en el Recap</label><input type="text" id="c-nombre" maxlength="30"></div>
+        <p class="chk" style="margin-top:10px"><input type="checkbox" id="c-ciudad"><label for="c-ciudad">Mostrar su ciudad en la portada</label></p>
+      </div>
+      <div>
+        <h3>Colores</h3>
+        <div class="pal" id="paletas"></div>
+      </div>
+      <div>
+        <h3>Pantallas y frases de Vita</h3>
+        <div class="pantallas" id="pantallas"></div>
+      </div>
+      <div>
+        <h3>Datos de la imagen para compartir (hasta 3)</h3>
+        <div class="stats" id="stats"></div>
+      </div>
+      <div>
+        <h3>Configuración</h3>
+        <p style="font-size:15px;color:var(--soft);margin:0 0 8px">Esto es lo único que se guarda por profesional. Con este bloque y sus cifras se arma todo.</p>
+        <div class="row"><button class="btn sec" id="copiar-config" type="button">Copiar configuración</button><button class="btn sec" id="ver-config" type="button">Ver</button></div>
+        <pre id="config-json" hidden></pre>
+      </div>
+    </div>
+  </div>
+</section>
+
 <section class="band">
   <div class="wrap">
     <h2>Qué muestra<small>Todo sale de datos que ya tenemos, del 1 de enero al día de hoy.</small></h2>
     <div class="scroll">
       <table>
-        <thead><tr><th>Pantalla</th><th>Dato</th><th>De dónde sale</th></tr></thead>
+        <thead><tr><th>Pantalla</th><th>Dato</th><th>Se omite sola si</th></tr></thead>
         <tbody>
-          <tr><td><b>1 · Portada</b></td><td>Nombre, profesión y ciudad</td><td>Perfil del afiliado</td></tr>
-          <tr><td><b>2 · Protocolos</b></td><td>Cuántos protocolos armó</td><td>Carritos compartidos del profesional</td></tr>
-          <tr><td><b>3 · Pacientes</b></td><td>Pacientes que compraron, sobre los que acompaña</td><td>Pedidos con su referido y conteo de pacientes</td></tr>
-          <tr><td><b>4 · Categoría</b></td><td>Las tres categorías que más se llevaron sus pacientes y ella</td><td>Productos de los pedidos cruzados con el catálogo</td></tr>
-          <tr><td><b>5 · Estrella</b></td><td>El producto y la marca más pedidos</td><td>Mismos pedidos</td></tr>
-          <tr><td><b>6 · Para ti</b></td><td>Sus compras propias y las unidades</td><td>Pedidos hechos con su propia cuenta</td></tr>
-          <tr><td><b>7 · Cierre</b></td><td>Pedidos por mes y su mejor mes</td><td>Mismos pedidos, agrupados por mes</td></tr>
+          <tr><td><b>Portada</b></td><td>Nombre, profesión y ciudad (opcional)</td><td>Nunca</td></tr>
+          <tr><td><b>Protocolos</b></td><td>Cuántos protocolos armó</td><td>Menos de 5</td></tr>
+          <tr><td><b>Pacientes</b></td><td>Pacientes que compraron, sobre los que acompaña</td><td>Menos de 3 compraron</td></tr>
+          <tr><td><b>Categoría</b></td><td>Las tres categorías que más se llevaron sus pacientes y ella</td><td>Menos de 5 unidades en total</td></tr>
+          <tr><td><b>Estrella</b></td><td>El producto y la marca más pedidos</td><td>Menos de 5 unidades</td></tr>
+          <tr><td><b>Para ti</b></td><td>Sus compras propias y las unidades</td><td>Menos de 3 pedidos</td></tr>
+          <tr><td><b>Mejor mes / cierre</b></td><td>Pedidos por mes y su mejor mes, con el botón de compartir</td><td>Menos de 5 pedidos (queda solo el cierre)</td></tr>
         </tbody>
       </table>
     </div>
@@ -192,17 +277,7 @@ footer{padding:24px max(5vw,16px);font-size:13px;color:var(--soft)}
     <h2>Qué no muestra<small>Es para compartir, así que nada que sea dinero o de un paciente.</small></h2>
     <div class="grid2">
       <div class="box no"><h3>Nunca aparece</h3><ul><li>Ganancias, comisiones ni ventas en pesos</li><li>Nombre, teléfono o correo de ningún paciente</li><li>Qué compró cada paciente en particular</li><li>Cifras de otros profesionales</li></ul></div>
-      <div class="box"><h3>Sí aparece</h3><ul><li>Conteos: protocolos, pacientes, pedidos, unidades</li><li>Categorías y productos populares, sin precios</li><li>Un mensaje de Vita en cada pantalla</li><li>Botón para compartir como imagen o enlace</li></ul></div>
-    </div>
-  </div>
-</section>
-
-<section class="band">
-  <div class="wrap">
-    <h2>Cómo se arma<small>Para que se pueda hacer solo, para todos.</small></h2>
-    <div>
-      <p>Toda la historia sale de un solo bloque de datos, <code>RECAP</code>, al final de esta página. Para otro profesional se cambian ese bloque y nada más. Las pantallas, Vita y los globos no se tocan.</p>
-      <p>En la versión real, la app lo pide a un endpoint con la sesión del profesional y las cifras salen de las mismas consultas de esta prueba. Las pantallas con menos de cierto mínimo (por ejemplo, un profesional nuevo sin protocolos) se saltan solas, para que nadie vea un "0 pacientes".</p>
+      <div class="box"><h3>Sí aparece</h3><ul><li>Conteos: protocolos, pacientes, pedidos, unidades</li><li>Categorías y productos populares, sin precios</li><li>Un mensaje de Vita en cada pantalla</li><li>Una imagen para compartir, con los datos que ella elija</li></ul></div>
     </div>
   </div>
 </section>
@@ -212,151 +287,307 @@ footer{padding:24px max(5vw,16px);font-size:13px;color:var(--soft)}
     <h2>Para validar</h2>
     <ol>
       <li>¿Les gusta el tono de Vita en los globos, o lo quieren más serio?</li>
-      <li>¿Falta algún logro que se quiera presumir (racha de meses, primer protocolo, cuántos pacientes nuevos)?</li>
-      <li>¿Compartir como imagen de la pantalla, como video o como enlace a esta misma historia?</li>
+      <li>¿Falta algún logro que se quiera presumir (racha de meses, primer protocolo, pacientes nuevos)?</li>
+      <li>¿Qué tanto quieren dejar editable: solo nombre y colores, o también las frases de Vita?</li>
+      <li>¿Compartir como imagen (lo que se ve arriba), como video, o también como enlace a esta misma historia?</li>
       <li>¿Sale en diciembre para todos, o cada profesional lo pide desde la app?</li>
-      <li>Las ilustraciones de esta versión son figuras sencillas. ¿Quieren ilustraciones propias, estilo la caja de Mercado Libre pero con Vita?</li>
+      <li>Las ilustraciones son figuras sencillas. ¿Quieren ilustraciones propias, estilo la caja de Mercado Libre pero con Vita?</li>
     </ol>
   </div>
 </section>
 
-<footer>Mockup para el equipo de Vitahub. No es público ni se indexa. Datos de Rosa Elizabeth Mota Ortega al 16 de diciembre de 2026, solo conteos.</footer>
+<footer>Mockup para el equipo de Vitahub. No es público ni se indexa. Los datos de Rosa Elizabeth Mota Ortega son reales, al 16 de diciembre de 2026, solo conteos. Los perfiles de Andrés y Paola son de ejemplo.</footer>
 
 <script>
-/* Todo lo que cambia de un profesional a otro. */
-const RECAP = {
-  nombre: "Rosa",
-  profesion: "Nutricionista",
-  ciudad: "Ixtlán del Río, Nayarit",
-  anio: 2026,
-  protocolos: 111,
-  pacientesCompraron: 19,
-  pacientesTotal: 40,
-  categorias: [["Herbales y adaptógenos", 39], ["Proteínas", 32], ["Omegas y ácidos grasos", 31]],
-  productoEstrella: { nombre: "Whey Protein Isolate", marca: "AMZ Nutrition", unidades: 86 },
-  marcaTop: { nombre: "NutriADN", unidades: 63 },
-  comprasPropias: 46,
-  unidadesPropias: 179,
-  pedidosPorMes: [12, 9, 13, 8, 8, 6, 8, 9, 7, 8, 2, 0],
-  mesesNombre: ["ene","feb","mar","abr","may","jun","jul","ago","sep","oct","nov","dic"],
-  mesesLargo: ["enero","febrero","marzo","abril","mayo","junio","julio","agosto","septiembre","octubre","noviembre","diciembre"]
+/* ============ 1. Datos de cada profesional (lo que viene de las consultas) ============ */
+const MESES = ["ene","feb","mar","abr","may","jun","jul","ago","sep","oct","nov","dic"];
+const MESES_L = ["enero","febrero","marzo","abril","mayo","junio","julio","agosto","septiembre","octubre","noviembre","diciembre"];
+const PERFILES = {
+  rosa: {
+    nombre: "Rosa", profesion: "Nutricionista", ciudad: "Ixtlán del Río, Nayarit", anio: 2026,
+    protocolos: 111, pacientesCompraron: 19, pacientesTotal: 40,
+    categorias: [["Herbales y adaptógenos", 39], ["Proteínas", 32], ["Omegas y ácidos grasos", 31]],
+    productoEstrella: { nombre: "Whey Protein Isolate", marca: "AMZ Nutrition", unidades: 86 },
+    marcaTop: { nombre: "NutriADN", unidades: 63 },
+    comprasPropias: 46, unidadesPropias: 179,
+    pedidosPorMes: [12, 9, 13, 8, 8, 6, 8, 9, 7, 8, 2, 0]
+  },
+  andres: {
+    nombre: "Andrés", profesion: "Médico", ciudad: "Ciudad de México", anio: 2026,
+    protocolos: 64, pacientesCompraron: 27, pacientesTotal: 35,
+    categorias: [["Omegas y ácidos grasos", 52], ["Vitaminas de letras", 33], ["Suplementos minerales", 21]],
+    productoEstrella: { nombre: "Omega 3 Aceite Puro de Salmón", marca: "B-Life", unidades: 41 },
+    marcaTop: { nombre: "Life Extension", unidades: 58 },
+    comprasPropias: 12, unidadesPropias: 30,
+    pedidosPorMes: [4, 5, 6, 8, 9, 11, 14, 12, 10, 13, 9, 3]
+  },
+  paola: {
+    nombre: "Paola", profesion: "Nutricionista", ciudad: "Monterrey, Nuevo León", anio: 2026,
+    protocolos: 8, pacientesCompraron: 2, pacientesTotal: 5,
+    categorias: [["Probióticos", 4]],
+    productoEstrella: { nombre: "Probiótico 30 mil millones", marca: "Garden of Life", unidades: 3 },
+    marcaTop: { nombre: "Garden of Life", unidades: 3 },
+    comprasPropias: 1, unidadesPropias: 2,
+    pedidosPorMes: [0, 0, 0, 0, 0, 0, 0, 1, 1, 1, 1, 0]
+  }
 };
+const MIN = { protocolos: 5, pacientes: 3, categoria: 5, estrella: 5, propias: 3, mes: 5 };
 
-const R = RECAP;
-const mejor = R.pedidosPorMes.indexOf(Math.max(...R.pedidosPorMes));
-const ICON_SHARE = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="M8.6 13.5l6.8 4M15.4 6.5l-6.8 4"/></svg>';
-const share = `<div class="share"><button type="button" data-share>${ICON_SHARE} Compartir</button></div>`;
-const num = (n, cls="") => `<span class="big ${cls}" data-count="${n}">0</span>`;
-const maxCat = R.categorias[0][1];
-const maxMes = Math.max(...R.pedidosPorMes);
-
-/* Cada pantalla trae su globo (posición propia) y su mensaje de Vita. */
-const PANTALLAS = [
-  { cls:"s1", bx:"50%", by:"67%", globo:"¡Vamos a ver cómo te fue!", estado:"calma", html:`
-    <div class="copy" style="top:30cqw"><p class="t">Tu ${R.anio} en Vitahub</p><span class="big m">¡Hola, ${R.nombre}!</span><p class="sub">${R.profesion} · ${R.ciudad}</p></div>` },
-  { cls:"s2", bx:"27%", by:"72%", globo:"Uno por cada plan que armaste", estado:"fiesta", html:`
-    <div class="copy"><p class="t">Armaste</p>${num(R.protocolos)}<p class="sub">protocolos para tus pacientes</p></div>
-    <div class="art"><div class="stack"><i></i><i></i><i></i></div></div>${share}` },
-  { cls:"s3", bx:"71%", by:"78%", globo:"Confían en ti", estado:"fiesta", html:`
-    <div class="copy"><p class="t">Compraron lo que les recomendaste</p>${num(R.pacientesCompraron)}<p class="sub">de tus ${R.pacientesTotal} pacientes</p></div>
-    <div class="art"><div class="dots" id="dots"></div></div>${share}` },
-  { cls:"s4", bx:"36%", by:"80%", globo:"Se nota tu lado herbolario", estado:"calma", html:`
-    <div class="copy"><p class="t">Tu categoría favorita</p><span class="big m">${R.categorias[0][0]}</span></div>
-    <div class="art"><div class="rank">${R.categorias.map(([n,v],i)=>`<div><span>${n}</span><em><b style="--w:${Math.round(v/maxCat*100)}%"></b></em></div>`).join("")}</div></div>${share}` },
-  { cls:"s5", bx:"69%", by:"80%", globo:"Tu producto de cabecera", estado:"calma", html:`
-    <div class="copy"><p class="t">Tu producto estrella</p><span class="big m">${R.productoEstrella.nombre}</span><p class="sub">${R.productoEstrella.marca} · ${R.productoEstrella.unidades} unidades<br>Tu marca más pedida: ${R.marcaTop.nombre}</p></div>
-    <div class="art"><svg class="bottle" viewBox="0 0 80 120" aria-hidden="true"><rect x="22" y="4" width="36" height="16" rx="4" fill="#2BB9B8"/><rect x="14" y="18" width="52" height="98" rx="12" fill="#fff"/><rect x="14" y="50" width="52" height="42" fill="#2BB9B8"/><circle cx="40" cy="71" r="10" fill="#fff"/><path d="M40 63v16M32 71h16" stroke="#0D2133" stroke-width="4" stroke-linecap="round"/></svg></div>${share}` },
-  { cls:"s6", bx:"30%", by:"69%", globo:"Tú también te cuidas", estado:"calma", html:`
-    <div class="copy"><p class="t">Hiciste</p>${num(R.comprasPropias)}<p class="sub">pedidos para ti, con ${R.unidadesPropias} unidades.<br>Predicas con el ejemplo.</p></div>
-    <div class="art"><svg class="leafy" viewBox="0 0 120 120" aria-hidden="true"><g class="shine"><circle cx="60" cy="60" r="52" fill="none" stroke="#fff" stroke-opacity=".35" stroke-width="2" stroke-dasharray="3 9"/></g><path d="M60 94V54" stroke="#fff" stroke-width="5" stroke-linecap="round"/><path d="M60 62C38 62 28 46 30 28c20-2 32 8 30 34z" fill="#fff"/><path d="M60 72C80 72 92 58 90 40c-20-2-32 10-30 32z" fill="#fff" fill-opacity=".8"/></svg></div>${share}` },
-  { cls:"s7", bx:"50%", by:"76%", globo:"Y lo que viene es mejor", estado:"fiesta", html:`
-    <div class="copy" style="top:19cqw"><p class="t">Tu mejor mes fue</p><span class="big m">${R.mesesLargo[mejor]}</span><p class="sub">con ${R.pedidosPorMes[mejor]} pedidos</p></div>
-    <div class="art" style="top:56cqw;display:block"><div style="display:grid;place-items:center"><div class="months">${R.pedidosPorMes.map((v,i)=>`<i class="${i===mejor?"best":""}" style="--h:${Math.round(v/maxMes*100)}%"></i>`).join("")}</div><div class="months-l">${R.mesesNombre.map(m=>`<span>${m}</span>`).join("")}</div></div></div>
-    <div class="share"><button type="button" class="cta" data-share>${ICON_SHARE} Compartir mi Recap ${R.anio}</button></div>` }
+/* ============ 2. Configuración que elige cada profesional (esto es lo que se guarda) ============ */
+const PALETAS = {
+  mix:     { nombre: "Los colores de Vitahub", c: "linear-gradient(135deg,#2BB9B8,#5966D9,#F0A23B)" },
+  celeste: { nombre: "Celeste", c: "#2BB9B8", g: ["#177E7D", "#2BB9B8", "#5AD0CF"], fg: "#FFFFFF" },
+  violeta: { nombre: "Violeta", c: "#5966D9", g: ["#3E49B8", "#5966D9", "#7F89E8"], fg: "#FFFFFF" },
+  noche:   { nombre: "Noche", c: "#0D2133", g: ["#0D2133", "#16304A", "#1E6B73"], fg: "#FFFFFF" },
+  ambar:   { nombre: "Ámbar", c: "#F0A23B", g: ["#D9861F", "#F0A23B", "#F7C170"], fg: "#2A1700" }
+};
+const MIX = { // la paleta por defecto: una pantalla de cada color
+  portada: ["#0D2133", "#134E5C", "#FFFFFF"], protocolos: ["#1E9C9B", "#5AD0CF", "#FFFFFF"], pacientes: ["#3E49B8", "#7F89E8", "#FFFFFF"],
+  categoria: ["#D9861F", "#F7C170", "#2A1700"], estrella: ["#0D2133", "#2A6A80", "#FFFFFF"], propias: ["#177E7D", "#8FE0DF", "#FFFFFF"],
+  mes: ["#0D2133", "#1E6B73", "#FFFFFF"], cierre: ["#0D2133", "#1E6B73", "#FFFFFF"]
+};
+const TIPOS = [
+  { t: "portada",    nombre: "Portada",    globo: "¡Vamos a ver cómo te fue!", siempre: true },
+  { t: "protocolos", nombre: "Protocolos", globo: "Uno por cada plan que armaste" },
+  { t: "pacientes",  nombre: "Pacientes",  globo: "Confían en ti" },
+  { t: "categoria",  nombre: "Categoría",  globo: "Se nota tu lado favorito" },
+  { t: "estrella",   nombre: "Estrella",   globo: "Tu producto de cabecera" },
+  { t: "propias",    nombre: "Para ti",    globo: "Tú también te cuidas" },
+  { t: "mes",        nombre: "Mejor mes",  globo: "Y lo que viene es mejor" }
 ];
+const STATS = [
+  { id: "protocolos", nombre: "Protocolos armados" }, { id: "pacientes", nombre: "Pacientes que compraron" },
+  { id: "categoria", nombre: "Categoría favorita" }, { id: "estrella", nombre: "Producto estrella" },
+  { id: "mes", nombre: "Mejor mes" }, { id: "propias", nombre: "Pedidos propios" }
+];
+const nuevaConfig = (d) => ({
+  nombreMostrado: d.nombre, mostrarCiudad: true, paleta: "mix",
+  pantallas: Object.fromEntries(TIPOS.map(x => [x.t, { activa: true, globo: x.globo }])),
+  tarjeta: ["protocolos", "pacientes", "categoria"]
+});
 
-const DURACION = 5600;
-const stage = document.getElementById("stage");
-const slidesEl = document.getElementById("slides");
-const barsEl = document.getElementById("bars");
-const vita = document.getElementById("vita");
-const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
-let i = -1, t0 = 0, pausado = false, restante = DURACION, raf = 0, contador = 0;
+let perfil = "rosa", R = PERFILES.rosa, CONFIG = nuevaConfig(R), fmt = "historia";
 
-slidesEl.innerHTML = PANTALLAS.map((p,k)=>`<div class="slide ${p.cls}" data-k="${k}" style="--bx:${p.bx};--by:${p.by}">${p.html}<div class="bubble">${p.globo}</div></div>`).join("");
-barsEl.innerHTML = PANTALLAS.map(()=>"<i><b></b></i>").join("");
-const slides = [...slidesEl.children], bars = [...barsEl.children];
-
-function puntos(el){
-  const d = el.querySelector("#dots"); if(!d) return;
-  d.innerHTML = Array.from({length:R.pacientesTotal},()=>"<i></i>").join("");
-  const hijos=[...d.children];
-  hijos.forEach((h,k)=>{ if(k<R.pacientesCompraron) setTimeout(()=>h.classList.add("f"), reduce?0:500+k*45); });
+/* ============ 3. Qué hay que mostrar (reglas) y las pantallas ============ */
+const mejorMes = d => d.pedidosPorMes.indexOf(Math.max(...d.pedidosPorMes));
+const totalPedidos = d => d.pedidosPorMes.reduce((a, b) => a + b, 0);
+const unidadesCat = d => d.categorias.reduce((a, c) => a + c[1], 0);
+/* ¿hay datos suficientes para esa pantalla? */
+function hayDatos(t, d) {
+  switch (t) {
+    case "portada": return true;
+    case "protocolos": return d.protocolos >= MIN.protocolos;
+    case "pacientes": return d.pacientesCompraron >= MIN.pacientes;
+    case "categoria": return unidadesCat(d) >= MIN.categoria;
+    case "estrella": return d.productoEstrella.unidades >= MIN.estrella;
+    case "propias": return d.comprasPropias >= MIN.propias;
+    case "mes": return totalPedidos(d) >= MIN.mes;
+  }
 }
-function contar(el){
-  el.querySelectorAll("[data-count]").forEach(n=>{
-    const meta=+n.dataset.count, ini=performance.now(), dur=reduce?0:1100;
-    const paso=(ahora)=>{ const p=dur?Math.min(1,(ahora-ini)/dur):1; n.textContent=Math.round(meta*(1-Math.pow(1-p,3))); if(p<1) requestAnimationFrame(paso); };
+const ICON_SHARE = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="M8.6 13.5l6.8 4M15.4 6.5l-6.8 4"/></svg>';
+const esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+const num = n => `<span class="big" data-count="${n}">0</span>`;
+const share = `<div class="share"><button type="button" data-share>${ICON_SHARE} Compartir</button></div>`;
+
+/* Cada pantalla: dónde se posa Vita, su estado y su HTML. `ultima` = es la última de la lista */
+const DEF = {
+  portada:    { bx: "50%", by: "67%", estado: "calma",  html: (d, c) => `<div class="copy" style="top:30cqw"><p class="t">Tu ${d.anio} en Vitahub</p><span class="big m">¡Hola, ${esc(c.nombreMostrado)}!</span><p class="sub">${esc(d.profesion)}${c.mostrarCiudad && d.ciudad ? " · " + esc(d.ciudad) : ""}</p></div>` },
+  protocolos: { bx: "27%", by: "72%", estado: "fiesta", html: d => `<div class="copy"><p class="t">Armaste</p>${num(d.protocolos)}<p class="sub">protocolos para tus pacientes</p></div><div class="art"><div class="stack"><i></i><i></i><i></i></div></div>${share}` },
+  pacientes:  { bx: "71%", by: "78%", estado: "fiesta", html: d => `<div class="copy"><p class="t">Compraron lo que les recomendaste</p>${num(d.pacientesCompraron)}<p class="sub">de tus ${d.pacientesTotal} pacientes</p></div><div class="art"><div class="dots" data-dots="${d.pacientesCompraron}/${d.pacientesTotal}"></div></div>${share}` },
+  categoria:  { bx: "36%", by: "80%", estado: "calma",  html: d => { const mx = d.categorias[0][1]; return `<div class="copy"><p class="t">Tu categoría favorita</p><span class="big m">${esc(d.categorias[0][0])}</span></div><div class="art"><div class="rank">${d.categorias.map(([n, v]) => `<div><span>${esc(n)}</span><em><b style="--w:${Math.round(v / mx * 100)}%"></b></em></div>`).join("")}</div></div>${share}`; } },
+  estrella:   { bx: "69%", by: "80%", estado: "calma",  html: d => `<div class="copy"><p class="t">Tu producto estrella</p><span class="big m">${esc(d.productoEstrella.nombre)}</span><p class="sub">${esc(d.productoEstrella.marca)} · ${d.productoEstrella.unidades} unidades<br>Tu marca más pedida: ${esc(d.marcaTop.nombre)}</p></div><div class="art"><svg class="bottle" viewBox="0 0 80 120" aria-hidden="true"><rect x="22" y="4" width="36" height="16" rx="4" fill="#2BB9B8"/><rect x="14" y="18" width="52" height="98" rx="12" fill="#fff"/><rect x="14" y="50" width="52" height="42" fill="#2BB9B8"/><circle cx="40" cy="71" r="10" fill="#fff"/><path d="M40 63v16M32 71h16" stroke="#0D2133" stroke-width="4" stroke-linecap="round"/></svg></div>${share}` },
+  propias:    { bx: "30%", by: "69%", estado: "calma",  html: d => `<div class="copy"><p class="t">Hiciste</p>${num(d.comprasPropias)}<p class="sub">pedidos para ti, con ${d.unidadesPropias} unidades.<br>Predicas con el ejemplo.</p></div><div class="art"><svg class="leafy" viewBox="0 0 120 120" aria-hidden="true"><g class="shine"><circle cx="60" cy="60" r="52" fill="none" stroke="#fff" stroke-opacity=".35" stroke-width="2" stroke-dasharray="3 9"/></g><path d="M60 94V54" stroke="#fff" stroke-width="5" stroke-linecap="round"/><path d="M60 62C38 62 28 46 30 28c20-2 32 8 30 34z" fill="#fff"/><path d="M60 72C80 72 92 58 90 40c-20-2-32 10-30 32z" fill="#fff" fill-opacity=".8"/></svg></div>${share}` },
+  mes:        { bx: "50%", by: "76%", estado: "fiesta", html: (d, c, ultima) => { const m = mejorMes(d), mx = Math.max(...d.pedidosPorMes); return `<div class="copy" style="top:19cqw"><p class="t">Tu mejor mes fue</p><span class="big m">${MESES_L[m]}</span><p class="sub">con ${d.pedidosPorMes[m]} pedidos</p></div><div class="art" style="top:56cqw;display:block"><div style="display:grid;place-items:center"><div class="months">${d.pedidosPorMes.map((v, i) => `<i class="${i === m ? "best" : ""}" style="--h:${Math.round(v / mx * 100)}%"></i>`).join("")}</div><div class="months-l">${MESES.map(x => `<span>${x}</span>`).join("")}</div></div></div>` + (ultima ? ctaHtml(d) : share); } },
+  cierre:     { bx: "50%", by: "70%", estado: "fiesta", html: (d, c) => `<div class="copy" style="top:30cqw"><p class="t">Gracias por este ${d.anio}</p><span class="big m">${esc(c.nombreMostrado)}</span><p class="sub">Tus pacientes están en buenas manos.</p></div>${ctaHtml(d)}` }
+};
+const ctaHtml = d => `<div class="share"><button type="button" class="cta" data-share>${ICON_SHARE} Compartir mi Recap ${d.anio}</button></div>`;
+
+/* Lista final de pantallas: las que la profesional dejó activas y que tienen datos */
+function listaPantallas() {
+  const l = TIPOS.filter(x => (x.siempre || CONFIG.pantallas[x.t].activa) && hayDatos(x.t, R)).map(x => x.t);
+  if (l[l.length - 1] !== "mes") l.push("cierre");
+  return l;
+}
+function colores(t) {
+  const p = PALETAS[CONFIG.paleta];
+  if (!p.g) { const m = MIX[t]; return { g: m[0] + " ," + m[1], fg: m[2], c1: m[0], c2: m[1], fgc: m[2] }; }
+  return { g: p.g[0] + "," + p.g[2], fg: p.fg, c1: p.g[0], c2: p.g[2], fgc: p.fg };
+}
+
+/* ============ 4. Las historias ============ */
+const DURACION = 5600;
+const stage = document.getElementById("stage"), slidesEl = document.getElementById("slides"), barsEl = document.getElementById("bars"), vita = document.getElementById("vita");
+const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+let slides = [], bars = [], tipos = [], i = -1, t0 = 0, pausado = false, restante = DURACION, raf = 0, hopT = 0;
+
+function construir(conservar) {
+  const previo = i;
+  tipos = listaPantallas();
+  slidesEl.innerHTML = tipos.map((t, k) => {
+    const def = DEF[t], col = colores(t);
+    const globo = t === "cierre" ? "Nos vemos en el próximo" : CONFIG.pantallas[t].globo;
+    return `<div class="slide" data-t="${t}" style="--bx:${def.bx};--by:${def.by};--bg1:linear-gradient(165deg,${col.c1},${col.c2});--fg:${col.fgc}">${def.html(R, CONFIG, k === tipos.length - 1)}<div class="bubble">${esc(globo)}</div></div>`;
+  }).join("");
+  barsEl.innerHTML = tipos.map(() => "<i><b></b></i>").join("");
+  slides = [...slidesEl.children]; bars = [...barsEl.children];
+  ir(conservar ? Math.min(previo < 0 ? 0 : previo, tipos.length - 1) : 0, true);
+}
+function puntos(el) {
+  const d = el.querySelector("[data-dots]"); if (!d) return;
+  const [a, b] = d.dataset.dots.split("/").map(Number);
+  d.innerHTML = Array.from({ length: b }, () => "<i></i>").join("");
+  [...d.children].forEach((h, k) => { if (k < a) setTimeout(() => h.classList.add("f"), reduce ? 0 : 500 + k * 45); });
+}
+function contar(el) {
+  el.querySelectorAll("[data-count]").forEach(n => {
+    const meta = +n.dataset.count, ini = performance.now(), dur = reduce ? 0 : 1100;
+    const paso = ahora => { const p = dur ? Math.min(1, (ahora - ini) / dur) : 1; n.textContent = Math.round(meta * (1 - Math.pow(1 - p, 3))); if (p < 1) requestAnimationFrame(paso); };
     requestAnimationFrame(paso);
   });
 }
-/* Vita se posa justo encima del globo de la pantalla. */
-function posarVita(k){
-  const s = slides[k], b = s.querySelector(".bubble");
-  const sr = stage.getBoundingClientRect();
-  const w = stage.clientWidth, h = stage.clientHeight;
-  const bw = b.offsetWidth, m = w*0.04;
-  let x = parseFloat(s.style.getPropertyValue("--bx"))/100*w;
-  x = Math.max(bw/2+m, Math.min(w-bw/2-m, x));
-  b.style.left = x+"px";
-  const y = parseFloat(s.style.getPropertyValue("--by"))/100*h - w*0.075;
+function posarVita(k) {
+  const s = slides[k]; if (!s) return;
+  const b = s.querySelector(".bubble"), w = stage.clientWidth, h = stage.clientHeight;
+  const bw = b.offsetWidth, m = w * 0.04;
+  let x = parseFloat(s.style.getPropertyValue("--bx")) / 100 * w;
+  x = Math.max(bw / 2 + m, Math.min(w - bw / 2 - m, x));
+  b.style.left = x + "px";
+  const y = parseFloat(s.style.getPropertyValue("--by")) / 100 * h - w * 0.075;
   vita.style.transform = `translate(${x}px,${y}px)`;
-  vita.classList.toggle("fiesta", PANTALLAS[k].estado==="fiesta");
-  clearTimeout(contador);
-  contador = setTimeout(()=>{ vita.classList.remove("hop"); void vita.offsetWidth; vita.classList.add("hop"); }, reduce?0:1000);
+  vita.classList.toggle("fiesta", DEF[tipos[k]].estado === "fiesta");
+  clearTimeout(hopT);
+  hopT = setTimeout(() => { vita.classList.remove("hop"); void vita.offsetWidth; vita.classList.add("hop"); }, reduce ? 0 : 1000);
 }
-function ir(k){
-  if(k<0) k=0;
-  if(k>=PANTALLAS.length){ k=0; }
-  i=k;
-  slides.forEach((s,n)=>s.classList.toggle("on", n===k));
-  bars.forEach((b,n)=>{ b.classList.toggle("done", n<k); b.firstChild.style.width = n<k?"100%":"0"; });
+function ir(k, sinVuelo) {
+  if (k < 0) k = 0;
+  if (k >= tipos.length) k = 0;
+  i = k;
+  slides.forEach((s, n) => s.classList.toggle("on", n === k));
+  bars.forEach((b, n) => { b.classList.toggle("done", n < k); b.firstChild.style.width = n < k ? "100%" : "0"; });
+  const fg = slides[k].style.getPropertyValue("--fg");
+  barsEl.querySelectorAll("b").forEach(b => b.style.background = fg);
+  document.querySelector(".top").style.color = fg;
   puntos(slides[k]); contar(slides[k]);
-  posarVita(k);
+  if (sinVuelo) { vita.style.transition = "none"; posarVita(k); requestAnimationFrame(() => { vita.style.transition = ""; }); } else posarVita(k);
   restante = DURACION; t0 = performance.now();
   cancelAnimationFrame(raf); raf = requestAnimationFrame(tick);
 }
-function tick(ahora){
-  if(!pausado){
-    const gastado = ahora - t0, p = Math.min(1, gastado/restante);
-    bars[i].firstChild.style.width = (p*100)+"%";
-    if(p>=1){ if(i===PANTALLAS.length-1){ bars[i].firstChild.style.width="100%"; return; } ir(i+1); return; }
+function tick(ahora) {
+  if (!pausado) {
+    const p = Math.min(1, (ahora - t0) / restante);
+    bars[i].firstChild.style.width = (p * 100) + "%";
+    if (p >= 1) { if (i === tipos.length - 1) { bars[i].firstChild.style.width = "100%"; return; } ir(i + 1); return; }
   }
   raf = requestAnimationFrame(tick);
 }
-function pausar(v){
-  if(v===pausado) return;
-  pausado=v;
-  if(v){ restante -= performance.now()-t0; }
-  else { t0=performance.now(); raf=requestAnimationFrame(tick); }
+function pausar(v) { if (v === pausado) return; pausado = v; if (v) restante -= performance.now() - t0; else { t0 = performance.now(); raf = requestAnimationFrame(tick); } }
+document.getElementById("next").addEventListener("click", () => ir(i + 1));
+document.getElementById("prev").addEventListener("click", () => ir(i - 1));
+document.getElementById("mute").addEventListener("click", () => ir(0));
+stage.addEventListener("pointerdown", () => pausar(true));
+["pointerup", "pointerleave", "pointercancel"].forEach(e => stage.addEventListener(e, () => pausar(false)));
+addEventListener("keydown", e => { if (/INPUT|SELECT|TEXTAREA/.test(document.activeElement.tagName)) return; if (e.key === "ArrowRight") ir(i + 1); if (e.key === "ArrowLeft") ir(i - 1); });
+addEventListener("resize", () => posarVita(i));
+
+/* ============ 5. La imagen para compartir (canvas) ============ */
+const cv = document.getElementById("card");
+function valorStat(id, d) {
+  switch (id) {
+    case "protocolos": return { v: String(d.protocolos), e: "protocolos armados" };
+    case "pacientes": return { v: String(d.pacientesCompraron), e: `pacientes compraron lo que les recomendé` };
+    case "categoria": return { v: d.categorias[0][0], e: "mi categoría favorita", txt: true };
+    case "estrella": return { v: d.productoEstrella.nombre, e: "mi producto estrella", txt: true };
+    case "mes": return { v: MESES_L[mejorMes(d)], e: `mi mejor mes, con ${d.pedidosPorMes[mejorMes(d)]} pedidos`, txt: true };
+    case "propias": return { v: String(d.comprasPropias), e: "pedidos para mí: predico con el ejemplo" };
+  }
 }
-document.getElementById("next").addEventListener("click",()=>ir(i+1));
-document.getElementById("prev").addEventListener("click",()=>ir(i-1));
-document.getElementById("mute").addEventListener("click",()=>ir(0));
-["pointerdown"].forEach(e=>stage.addEventListener(e,()=>pausar(true)));
-["pointerup","pointerleave","pointercancel"].forEach(e=>stage.addEventListener(e,()=>pausar(false)));
-addEventListener("keydown",e=>{ if(e.key==="ArrowRight") ir(i+1); if(e.key==="ArrowLeft") ir(i-1); });
-addEventListener("resize",()=>posarVita(i));
-document.addEventListener("click",async e=>{
-  const b = e.target.closest("[data-share]"); if(!b) return;
-  const texto = `Mi ${R.anio} en Vitahub: ${R.protocolos} protocolos y ${R.pacientesCompraron} pacientes que compraron.`;
-  try{
-    if(navigator.share) await navigator.share({title:"Mi Recap "+R.anio, text:texto, url:location.href});
-    else { await navigator.clipboard.writeText(texto+" "+location.href); b.lastChild.textContent=" Copiado"; setTimeout(()=>{b.lastChild.textContent=b.classList.contains("cta")?" Compartir mi Recap "+R.anio:" Compartir"},1800); }
-  }catch(_){}
+const statOk = id => hayDatos(id === "mes" ? "mes" : id === "propias" ? "propias" : id, R);
+function seleccionTarjeta() { return CONFIG.tarjeta.filter(statOk).slice(0, 3); }
+function ajusta(ctx, texto, max, fam, peso, tam, min) { let s = tam; do { ctx.font = `${peso} ${s}px ${fam}`; s -= 4; } while (ctx.measureText(texto).width > max && s > min); return s + 4; }
+function lineas(ctx, texto, max) { const p = texto.split(" "), out = []; let l = ""; for (const w of p) { const t = l ? l + " " + w : w; if (ctx.measureText(t).width > max && l) { out.push(l); l = w; } else l = t; } if (l) out.push(l); return out; }
+function dibujarTarjeta() {
+  const W = 1080, H = fmt === "historia" ? 1920 : 1350;
+  cv.width = W; cv.height = H;
+  const c = cv.getContext("2d"), col = PALETAS[CONFIG.paleta].g ? { c1: PALETAS[CONFIG.paleta].g[0], c2: PALETAS[CONFIG.paleta].g[2], fg: PALETAS[CONFIG.paleta].fg } : { c1: "#0D2133", c2: "#1E6B73", fg: "#FFFFFF" };
+  const FAM = 'Lato, system-ui, sans-serif', oscuro = col.fg !== "#FFFFFF";
+  const g = c.createLinearGradient(0, 0, W * .4, H); g.addColorStop(0, col.c1); g.addColorStop(1, col.c2); c.fillStyle = g; c.fillRect(0, 0, W, H);
+  let rg = c.createRadialGradient(W * .2, H * .08, 0, W * .2, H * .08, W * .9); rg.addColorStop(0, "rgba(255,255,255,.22)"); rg.addColorStop(1, "rgba(255,255,255,0)"); c.fillStyle = rg; c.fillRect(0, 0, W, H);
+  c.fillStyle = col.fg; c.textAlign = "left"; c.textBaseline = "alphabetic";
+  const pad = 90, st = fmt === "historia", L = st ? { lab: 210, yT: 380, vy: 350, y0: 730, y1: H - 490, lin: H - 410, f1: H - 340, f2: H - 285 } : { lab: 105, yT: 250, vy: 190, y0: 560, y1: H - 230, lin: H - 205, f1: H - 135, f2: H - 80 };
+  c.font = `900 44px ${FAM}`; c.globalAlpha = .9; c.fillText("Vitahub Pro", pad, L.lab); c.globalAlpha = 1;
+  c.font = `400 76px ${FAM}`; const yT = L.yT; c.fillText(`Mi ${R.anio} en Vitahub`, pad, yT);
+  const nombre = CONFIG.nombreMostrado || R.nombre; const sN = ajusta(c, nombre, W - pad * 2, FAM, 900, 170, 80); c.font = `900 ${sN}px ${FAM}`; c.fillText(nombre, pad, yT + sN + 10);
+  c.font = `400 40px ${FAM}`; c.globalAlpha = .9; c.fillText(R.profesion + (CONFIG.mostrarCiudad && R.ciudad ? " · " + R.ciudad : ""), pad, yT + sN + 76); c.globalAlpha = 1;
+  /* Vita */
+  const vx = W - 190, vy = L.vy;
+  [[220, .5], [110, .9]].forEach(([r, a]) => { const vg = c.createRadialGradient(vx, vy, 0, vx, vy, r); vg.addColorStop(0, `rgba(255,255,255,${a})`); vg.addColorStop(.45, "rgba(43,185,184,.35)"); vg.addColorStop(1, "rgba(43,185,184,0)"); c.fillStyle = vg; c.beginPath(); c.arc(vx, vy, r, 0, 7); c.fill(); });
+  c.fillStyle = "#fff"; c.shadowColor = "#fff"; c.shadowBlur = 40; c.beginPath(); c.arc(vx, vy, 22, 0, 7); c.fill(); c.shadowBlur = 0;
+  [[-70, -80, 7], [85, 40, 6], [-20, 95, 5]].forEach(([dx, dy, r]) => { c.globalAlpha = .8; c.beginPath(); c.arc(vx + dx, vy + dy, r, 0, 7); c.fill(); }); c.globalAlpha = 1;
+  /* datos */
+  const sel = seleccionTarjeta(), y0 = L.y0, y1 = L.y1, banda = sel.length ? (y1 - y0) / sel.length : 0;
+  c.fillStyle = col.fg;
+  sel.forEach((id, k) => {
+    const s = valorStat(id, R), yb = y0 + k * banda;
+    c.globalAlpha = .28; c.fillRect(pad, yb, W - pad * 2, 3); c.globalAlpha = 1;
+    if (!s.txt) { const sz = Math.min(190, (banda - 100) / .92); c.font = `900 ${sz}px ${FAM}`; c.fillText(s.v, pad, yb + sz * .92 + 14); c.font = `400 42px ${FAM}`; c.fillText(s.e, pad, yb + sz * .92 + 14 + 58); }
+    else { const sz = ajusta(c, s.v, W - pad * 2, FAM, 900, 110, 56); c.font = `900 ${sz}px ${FAM}`; const ls = sz > 70 ? [s.v] : lineas(c, s.v, W - pad * 2); ls.slice(0, 2).forEach((ln, n) => c.fillText(ln, pad, yb + sz + 20 + n * sz * 1.05)); c.font = `400 42px ${FAM}`; c.fillText(s.e, pad, yb + sz + 20 + (Math.min(ls.length, 2) - 1) * sz * 1.05 + 62); }
+  });
+  /* pie */
+  c.fillStyle = col.fg; c.globalAlpha = .28; c.fillRect(pad, L.lin, W - pad * 2, 3); c.globalAlpha = 1;
+  c.font = `700 40px ${FAM}`; c.fillText("Mi año con Vitahub Pro", pad, L.f1); c.font = `400 34px ${FAM}`; c.globalAlpha = .85; c.fillText("vitahub.mx", pad, L.f2); c.globalAlpha = 1;
+  document.getElementById("ig").classList.toggle("post", fmt === "post");
+  document.getElementById("ig-name").textContent = nombre; document.getElementById("ig-av").textContent = nombre.trim().charAt(0).toUpperCase() || "V";
+  document.getElementById("quien-comparte").textContent = nombre;
+  const txt = textoSugerido(); document.getElementById("texto-sugerido").textContent = txt; document.getElementById("ig-cap").textContent = txt;
+}
+function textoSugerido() {
+  const partes = seleccionTarjeta().map(id => id === "protocolos" ? `${R.protocolos} protocolos armados` : id === "pacientes" ? `${R.pacientesCompraron} pacientes que ya compraron lo que les recomendé` : id === "categoria" ? `${R.categorias[0][0].toLowerCase()} como mi categoría favorita` : id === "estrella" ? `${R.productoEstrella.nombre} como mi producto estrella` : id === "mes" ? `${MESES_L[mejorMes(R)]} como mi mejor mes` : `${R.comprasPropias} pedidos para mí`);
+  const lista = partes.length > 1 ? partes.slice(0, -1).join(", ") + " y " + partes.slice(-1) : partes[0] || "un año acompañando a mis pacientes";
+  return `Mi ${R.anio} con Vitahub Pro: ${lista}. Gracias a cada paciente que confió en mí.`;
+}
+async function esperarFuente() { try { await document.fonts.load("900 100px Lato"); await document.fonts.load("400 40px Lato"); } catch (_) {} }
+const nombreArchivo = () => `recap-${R.anio}-${(CONFIG.nombreMostrado || "vitahub").toLowerCase().replace(/[^a-z0-9]+/g, "-")}-${fmt}.png`;
+document.getElementById("descargar").addEventListener("click", () => cv.toBlob(b => { const a = document.createElement("a"); a.href = URL.createObjectURL(b); a.download = nombreArchivo(); a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 4000); }));
+document.getElementById("compartir-img").addEventListener("click", () => compartir());
+document.getElementById("copiar-texto").addEventListener("click", async e => { try { await navigator.clipboard.writeText(textoSugerido()); e.target.textContent = "Copiado"; setTimeout(() => e.target.textContent = "Copiar texto", 1800); } catch (_) {} });
+async function compartir() {
+  cv.toBlob(async b => {
+    const f = new File([b], nombreArchivo(), { type: "image/png" });
+    try { if (navigator.canShare && navigator.canShare({ files: [f] })) await navigator.share({ files: [f], text: textoSugerido() }); else if (navigator.share) await navigator.share({ text: textoSugerido(), url: location.href }); else document.getElementById("descargar").click(); } catch (_) {}
+  });
+}
+document.addEventListener("click", e => { if (e.target.closest("[data-share]")) { document.getElementById("compartir").scrollIntoView({ behavior: reduce ? "auto" : "smooth" }); } });
+document.querySelectorAll("[data-fmt]").forEach(b => b.addEventListener("click", () => { fmt = b.dataset.fmt; document.querySelectorAll("[data-fmt]").forEach(x => x.setAttribute("aria-pressed", x === b)); dibujarTarjeta(); }));
+
+/* ============ 6. El panel de personalización ============ */
+function pintarPanel() {
+  document.getElementById("c-nombre").value = CONFIG.nombreMostrado;
+  document.getElementById("c-ciudad").checked = CONFIG.mostrarCiudad;
+  document.getElementById("paletas").innerHTML = Object.entries(PALETAS).map(([k, p]) => `<button type="button" data-pal="${k}" aria-pressed="${CONFIG.paleta === k}"><i style="--c:${p.c}"></i>${p.nombre}</button>`).join("");
+  document.getElementById("pantallas").innerHTML = TIPOS.map(x => {
+    const ok = hayDatos(x.t, R), cfg = CONFIG.pantallas[x.t];
+    return `<div class="pt ${ok && cfg.activa ? "" : "off"}"><input type="checkbox" id="p-${x.t}" data-pant="${x.t}" ${cfg.activa ? "checked" : ""} ${x.siempre ? "disabled" : ""} aria-label="Mostrar ${x.nombre}"><label for="p-${x.t}"><b>${x.nombre}</b>${!ok ? "<small>Se omite sola: pocos datos</small>" : ""}</label><input type="text" data-globo="${x.t}" value="${esc(cfg.globo)}" maxlength="40" aria-label="Frase de Vita en ${x.nombre}"></div>`;
+  }).join("");
+  const sel = CONFIG.tarjeta;
+  document.getElementById("stats").innerHTML = STATS.map(s => { const ok = statOk(s.id); return `<label class="chk"><input type="checkbox" data-stat="${s.id}" ${sel.includes(s.id) && ok ? "checked" : ""} ${ok ? "" : "disabled"}>${s.nombre}${ok ? "" : " (pocos datos)"}</label>`; }).join("");
+  document.getElementById("config-json").textContent = JSON.stringify(CONFIG, null, 2);
+}
+function refrescar(conservar = true) { pintarPanel(); construir(conservar); esperarFuente().then(dibujarTarjeta); }
+document.getElementById("c-nombre").addEventListener("input", e => { CONFIG.nombreMostrado = e.target.value; document.getElementById("config-json").textContent = JSON.stringify(CONFIG, null, 2); construir(true); dibujarTarjeta(); });
+document.getElementById("c-ciudad").addEventListener("change", e => { CONFIG.mostrarCiudad = e.target.checked; construir(true); dibujarTarjeta(); document.getElementById("config-json").textContent = JSON.stringify(CONFIG, null, 2); });
+document.getElementById("paletas").addEventListener("click", e => { const b = e.target.closest("[data-pal]"); if (!b) return; CONFIG.paleta = b.dataset.pal; refrescar(); });
+document.getElementById("pantallas").addEventListener("change", e => { const t = e.target.dataset.pant; if (t) { CONFIG.pantallas[t].activa = e.target.checked; refrescar(); } });
+document.getElementById("pantallas").addEventListener("input", e => { const t = e.target.dataset.globo; if (t) { CONFIG.pantallas[t].globo = e.target.value; const s = slidesEl.querySelector(`[data-t="${t}"] .bubble`); if (s) { s.textContent = e.target.value; posarVita(i); } document.getElementById("config-json").textContent = JSON.stringify(CONFIG, null, 2); } });
+document.getElementById("stats").addEventListener("change", e => {
+  const id = e.target.dataset.stat; if (!id) return;
+  const sel = CONFIG.tarjeta.filter(x => x !== id); if (e.target.checked) sel.push(id);
+  CONFIG.tarjeta = sel.slice(-3); pintarPanel(); dibujarTarjeta();
 });
-/* arranca sin que Vita se vea volar desde la esquina */
-vita.style.transition="none"; posarVita(0); requestAnimationFrame(()=>{vita.style.transition="";}); ir(0);
+document.getElementById("copiar-config").addEventListener("click", async e => { try { await navigator.clipboard.writeText(JSON.stringify(CONFIG, null, 2)); e.target.textContent = "Copiado"; setTimeout(() => e.target.textContent = "Copiar configuración", 1800); } catch (_) {} });
+document.getElementById("ver-config").addEventListener("click", e => { const p = document.getElementById("config-json"); p.hidden = !p.hidden; e.target.textContent = p.hidden ? "Ver" : "Ocultar"; });
+document.getElementById("perfil").addEventListener("change", e => { perfil = e.target.value; R = PERFILES[perfil]; CONFIG = nuevaConfig(R); refrescar(false); });
+
+refrescar(false);
 </script>
 </body>
 </html>
