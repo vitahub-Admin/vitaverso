@@ -1,0 +1,362 @@
+<!DOCTYPE html>
+<html lang="es-MX">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Recap 2026 para profesionales · Mockup</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Lato:wght@400;700;900&display=swap" rel="stylesheet">
+<style>
+/* VOICE  a team page to validate a mockup: warm, concrete, no hype
+   IDEA   "Tu año en Vitahub": stories like Mercado Libre's recap, narrated by Vita, who hops to each speech bubble
+   PICTURE a phone-sized story on the right, the plain list of what it shows and what it never shows on the left
+   COLOUR navy #0D2133 page band; each story slide its own brand colour (teal, violet, amber, navy), Vita white-teal glow
+   TYPE   Lato 900 for the big numbers and titles, Lato text, same as the Vita page
+   LAYOUT laptop: copy left, phone right; phone: phone first, copy below */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0B1220);--card:light-dark(#F6F8FA,#151F31);--ink:light-dark(#14202E,#E6ECF5);--soft:light-dark(#5B6470,#9AA7BA);--line:light-dark(#E3E8EE,#243149);--navy:#0D2133;--teal:#2BB9B8;--tealink:light-dark(#11605F,#7FD6D5);--tealbg:light-dark(#E9F7F7,#12292D);--amber:#F0A23B;--amberink:light-dark(#8A3F00,#F5B76A);--amberbg:light-dark(#FFF4E6,#2A2014);--violet:#5966D9}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.6 Lato,system-ui,sans-serif;overflow-x:clip}
+.band{padding-block:clamp(28px,4vw,60px);padding-inline:max(5vw,16px)}
+.wrap{max-width:1100px;margin:0 auto}
+.hero{background:var(--navy);color:#fff}
+.hero .wrap{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:clamp(24px,5vw,64px);align-items:center}
+h1{font-weight:900;font-size:clamp(32px,4.6vw,50px);line-height:1.05;letter-spacing:-.02em;margin:0 0 14px;text-wrap:balance}
+.lead{font-size:18px;color:#C9D5E2;margin:0 0 20px;max-width:34em}
+.hint{font-size:14px;color:#9FB3C6;margin:0}
+.hint kbd{font:inherit;font-weight:700;background:#16304A;border-radius:6px;padding:1px 7px;color:#fff}
+
+/* ---------- the phone ---------- */
+.phone{width:min(360px,88vw);aspect-ratio:9/16;max-height:82vh;border-radius:30px;background:#000;padding:7px;box-shadow:0 24px 60px rgba(0,0,0,.45);justify-self:center}
+.stage{position:relative;width:100%;height:100%;border-radius:24px;overflow:hidden;container-type:inline-size;color:#fff;user-select:none;-webkit-user-select:none;touch-action:manipulation;background:var(--navy)}
+.slide{position:absolute;inset:0;opacity:0;visibility:hidden;transition:opacity .45s ease,visibility 0s .45s;background:var(--bg1);display:block}
+.slide.on{opacity:1;visibility:visible;transition:opacity .45s ease}
+.slide::before{content:"";position:absolute;inset:0;background:radial-gradient(70% 45% at 20% 12%,rgba(255,255,255,.22),transparent 70%),radial-gradient(60% 40% at 90% 62%,rgba(255,255,255,.12),transparent 70%)}
+.s1{--bg1:linear-gradient(165deg,#0D2133 0%,#134E5C 100%)}
+.s2{--bg1:linear-gradient(165deg,#1E9C9B,#2BB9B8 70%,#5AD0CF)}
+.s3{--bg1:linear-gradient(165deg,#3E49B8,#5966D9 70%,#7F89E8)}
+.s4{--bg1:linear-gradient(165deg,#D9861F,#F0A23B 70%,#F7C170)}
+.s5{--bg1:linear-gradient(165deg,#0D2133,#1B3F5C 70%,#2A6A80)}
+.s6{--bg1:linear-gradient(165deg,#177E7D,#2BB9B8 60%,#8FE0DF)}
+.s7{--bg1:linear-gradient(165deg,#0D2133,#16304A 60%,#1E6B73)}
+.s4 .big,.s4 .t,.s4 .sub{color:#2A1700}
+.s4 .bubble{background:#FFF8EC}
+.s4 .rank,.s4 .share button{color:#2A1700}
+.s4 .rank em{background:rgba(42,23,0,.2)}
+.s4 .rank em b{background:#2A1700}
+.bars{position:absolute;z-index:6;left:4cqw;right:4cqw;top:3.2cqw;display:flex;gap:1.4cqw}
+.bars i{flex:1;height:.9cqw;background:rgba(255,255,255,.35);border-radius:9px;overflow:hidden}
+.bars i b{display:block;height:100%;width:0;background:#fff}
+.bars i.done b{width:100%}
+.top{position:absolute;z-index:6;left:4cqw;right:4cqw;top:7cqw;display:flex;justify-content:space-between;align-items:center;font-weight:900;font-size:4cqw;letter-spacing:.02em}
+.top span{opacity:.9}
+.top button{all:unset;cursor:pointer;font-size:6cqw;line-height:1;opacity:.85;padding:1cqw 2cqw}
+.copy{position:absolute;z-index:2;left:0;right:0;top:21cqw;text-align:center;padding-inline:7cqw}
+.t{font-size:6.6cqw;font-weight:400;line-height:1.15;margin:0}
+.big{display:block;font-weight:900;font-size:19cqw;line-height:1;letter-spacing:-.03em;margin:1.4cqw 0;font-variant-numeric:tabular-nums}
+.big.m{font-size:12cqw;line-height:1.05;text-wrap:balance}
+.sub{font-size:6.2cqw;line-height:1.2;margin:0;font-weight:400}
+.art{position:absolute;z-index:1;left:0;right:0;top:58cqw;display:grid;place-items:center;height:50cqw}
+.s4 .art{top:54cqw}
+.s5 .art{top:84cqw;height:34cqw}
+.s5 .bottle{width:20cqw}
+.s6 .art{top:70cqw}
+.bubble{position:absolute;z-index:3;left:var(--bx);top:var(--by);transform:translate(-50%,0) scale(.6);opacity:0;background:#FFF9EF;color:#1D2B3A;border-radius:999px;padding:2.6cqw 5cqw;font-size:4.2cqw;font-weight:700;width:max-content;max-width:72cqw;text-align:center;line-height:1.25;box-shadow:0 2cqw 6cqw rgba(0,0,0,.2);transition:opacity .35s ease .85s,transform .45s cubic-bezier(.3,1.6,.5,1) .85s}
+.slide.on .bubble{opacity:1;transform:translate(-50%,0) scale(1)}
+.share{position:absolute;z-index:5;left:0;right:0;bottom:5cqw;text-align:center}
+.share button{all:unset;cursor:pointer;display:inline-flex;gap:2cqw;align-items:center;font-weight:700;font-size:4.4cqw;padding:2cqw 4cqw;border-radius:99px}
+.share button:focus-visible{outline:2px solid #fff;outline-offset:2px}
+.share .cta{display:flex;margin:0 5cqw;width:calc(100% - 10cqw);background:#fff;color:#0D2133;justify-content:center;font-size:4.6cqw!important;padding:3.6cqw!important}
+.tap{position:absolute;z-index:4;top:14cqw;bottom:16cqw;width:38%}
+.tap.l{left:0}.tap.r{right:0}
+
+/* art pieces */
+.dots{display:grid;grid-template-columns:repeat(10,1fr);gap:2cqw;width:72cqw}
+.dots i{aspect-ratio:1;border-radius:50%;background:rgba(255,255,255,.28);transition:background .3s,transform .3s}
+.dots i.f{background:#fff;transform:scale(1.08)}
+.rank{width:76cqw;display:grid;gap:2.6cqw}
+.rank div{display:grid;gap:1cqw;font-size:3.9cqw;font-weight:700}
+.rank em{display:block;height:3.2cqw;border-radius:9px;background:rgba(0,0,0,.18);position:relative;overflow:hidden;font-style:normal}
+.rank em b{position:absolute;inset:0 auto 0 0;width:0;background:#fff;border-radius:9px;transition:width 1s cubic-bezier(.2,.8,.2,1) .5s}
+.slide.on .rank em b{width:var(--w)}
+.rank div:first-child{font-size:4.4cqw}
+.rank span{white-space:nowrap}
+.months{display:flex;align-items:flex-end;gap:1.6cqw;height:34cqw;width:78cqw}
+.months i{flex:1;background:rgba(255,255,255,.35);border-radius:3px 3px 0 0;height:0;transition:height .8s cubic-bezier(.2,.8,.2,1) .4s;position:relative}
+.months i.best{background:#fff}
+.slide.on .months i{height:var(--h)}
+.months-l{display:flex;gap:1.6cqw;width:78cqw;margin-top:1.6cqw;font-size:3cqw;opacity:.85;text-align:center}
+.months-l span{flex:1}
+.stack{position:relative;width:48cqw;height:42cqw}
+.stack i{position:absolute;left:0;right:0;height:30cqw;border-radius:3cqw;background:#fff;box-shadow:0 1cqw 3cqw rgba(0,0,0,.2);transition:transform .7s cubic-bezier(.3,1.4,.5,1)}
+.stack i::after{content:"";position:absolute;left:12%;right:30%;top:18%;height:2cqw;border-radius:9px;background:#C9E9E8;box-shadow:0 5cqw 0 #E1F1F1,0 10cqw 0 #E1F1F1}
+.stack i:nth-child(1){top:12cqw;transform:translateY(8cqw) rotate(-9deg)}
+.stack i:nth-child(2){top:6cqw;transform:translateY(4cqw) rotate(5deg)}
+.stack i:nth-child(3){top:0;transform:none}
+.slide.on .stack i:nth-child(1){transform:translateY(0) rotate(-9deg)}
+.slide.on .stack i:nth-child(2){transform:translateY(0) rotate(5deg)}
+.bottle{width:30cqw;filter:drop-shadow(0 2cqw 3cqw rgba(0,0,0,.35))}
+.leafy{width:34cqw;opacity:.95}
+.shine{animation:giro 7s linear infinite;transform-origin:center;transform-box:fill-box}
+@keyframes giro{to{transform:rotate(360deg)}}
+
+/* Vita */
+.vita{position:absolute;z-index:8;left:0;top:0;width:0;height:0;pointer-events:none;transition:transform 1.05s cubic-bezier(.45,-.35,.25,1.25)}
+.vita .in{position:absolute;left:0;top:0;width:0;height:0;animation:flota 2.6s ease-in-out infinite}
+@keyframes flota{50%{transform:translateY(-1.4cqw)}}
+.vita .halo,.vita .res,.vita .core,.vita .mota{position:absolute;border-radius:50%;transform:translate(-50%,-50%)}
+.vita .halo{width:16cqw;height:16cqw;background:radial-gradient(circle,rgba(255,255,255,.55),rgba(43,185,184,.35) 45%,transparent 70%);animation:respira 3.6s ease-in-out infinite}
+.vita .res{width:7cqw;height:7cqw;background:radial-gradient(circle,#fff 0 30%,#2BB9B8 65%,transparent 72%);animation:respira 3.6s ease-in-out infinite}
+.vita .core{width:2.8cqw;height:2.8cqw;background:#fff;box-shadow:0 0 3cqw 1cqw #fff}
+.vita .mota{width:.9cqw;height:.9cqw;background:#fff;opacity:.85;animation:orbita 4s linear infinite}
+.vita .mota:nth-child(5){animation-delay:-1.3s;width:.7cqw;height:.7cqw}
+.vita .mota:nth-child(6){animation-delay:-2.6s}
+@keyframes respira{50%{transform:translate(-50%,-50%) scale(1.14);opacity:.85}}
+@keyframes orbita{from{transform:rotate(0) translateX(6cqw)}to{transform:rotate(360deg) translateX(6cqw)}}
+.vita.fiesta .halo{background:radial-gradient(circle,rgba(255,255,255,.7),rgba(255,255,255,.25) 45%,transparent 70%);animation-duration:1.1s}
+.vita.fiesta .mota{animation-duration:1.5s}
+.vita.hop .in{animation:salto .55s ease-out 1}
+@keyframes salto{40%{transform:translateY(-4cqw) scale(1.1,.92)}70%{transform:translateY(0) scale(.92,1.1)}}
+@media(prefers-reduced-motion:reduce){.vita,.vita .in,.halo,.res,.mota,.shine{animation:none!important}.vita{transition:none}.slide,.bubble,.dots i,.rank em b,.months i,.stack i{transition:none!important}}
+
+/* ---------- team notes ---------- */
+section{border-bottom:1px solid var(--line)}
+section .wrap{display:grid;grid-template-columns:minmax(0,15em) minmax(0,1fr);gap:clamp(16px,4vw,48px)}
+h2{font-weight:900;font-size:clamp(24px,3vw,30px);line-height:1.1;letter-spacing:-.01em;margin:0}
+h2 small{display:block;font-weight:400;font-size:15px;color:var(--soft);margin-top:8px;letter-spacing:0;line-height:1.45}
+p{margin:0 0 12px}ul{margin:0 0 12px;padding-left:1.2em}li{margin-bottom:6px}
+.scroll{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-size:15px}
+th{text-align:left;font-size:13px;color:var(--soft);font-weight:700;padding:8px 10px;border-bottom:2px solid var(--line)}
+td{padding:12px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+td b{display:block}
+.grid2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.box{background:var(--card);border-radius:16px;padding:16px 18px}
+.box h3{margin:0 0 8px;font-size:17px}
+.box ul{margin:0;font-size:15px}
+.no{background:var(--amberbg)}
+.no h3{color:var(--amberink)}
+.ask{background:var(--amberbg)}
+.ask ol{margin:0;padding-left:1.3em}.ask li{margin-bottom:12px}
+.ask h2{color:var(--amberink)}
+code{font-size:.9em;background:var(--card);padding:1px 6px;border-radius:6px}
+footer{padding:24px max(5vw,16px);font-size:13px;color:var(--soft)}
+@media(max-width:860px){.hero .wrap{grid-template-columns:minmax(0,1fr)}.phone{grid-row:2}section .wrap{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:600px){.grid2{grid-template-columns:minmax(0,1fr)}}
+</style>
+</head>
+<body>
+
+<header class="hero band">
+  <div class="wrap">
+    <div>
+      <h1>Tu año en Vitahub: el Recap para profesionales</h1>
+      <p class="lead">Un recorrido corto, en historias, con lo que cada profesional hizo en el año. Vita lo va narrando y se posa en cada globo. Cada profesional puede compartirlo. Aquí está armado con los datos reales de 2026 de Rosa, para que el equipo lo revise.</p>
+      <p class="hint">Toca el lado derecho de la pantalla para avanzar y el izquierdo para volver. Si dejas presionado, se detiene. También funcionan las flechas <kbd>←</kbd> <kbd>→</kbd>.</p>
+    </div>
+    <div class="phone">
+      <div class="stage" id="stage" aria-live="polite">
+        <div class="bars" id="bars"></div>
+        <div class="top"><span>Vitahub Pro</span><button id="mute" type="button" aria-label="Reiniciar">↺</button></div>
+        <div id="slides"></div>
+        <div class="tap l" id="prev"></div><div class="tap r" id="next"></div>
+        <div class="vita" id="vita" aria-hidden="true"><div class="in"><i class="halo"></i><i class="res"></i><i class="core"></i><i class="mota"></i><i class="mota"></i><i class="mota"></i></div></div>
+      </div>
+    </div>
+  </div>
+</header>
+
+<section class="band">
+  <div class="wrap">
+    <h2>Qué muestra<small>Todo sale de datos que ya tenemos, del 1 de enero al día de hoy.</small></h2>
+    <div class="scroll">
+      <table>
+        <thead><tr><th>Pantalla</th><th>Dato</th><th>De dónde sale</th></tr></thead>
+        <tbody>
+          <tr><td><b>1 · Portada</b></td><td>Nombre, profesión y ciudad</td><td>Perfil del afiliado</td></tr>
+          <tr><td><b>2 · Protocolos</b></td><td>Cuántos protocolos armó</td><td>Carritos compartidos del profesional</td></tr>
+          <tr><td><b>3 · Pacientes</b></td><td>Pacientes que compraron, sobre los que acompaña</td><td>Pedidos con su referido y conteo de pacientes</td></tr>
+          <tr><td><b>4 · Categoría</b></td><td>Las tres categorías que más se llevaron sus pacientes y ella</td><td>Productos de los pedidos cruzados con el catálogo</td></tr>
+          <tr><td><b>5 · Estrella</b></td><td>El producto y la marca más pedidos</td><td>Mismos pedidos</td></tr>
+          <tr><td><b>6 · Para ti</b></td><td>Sus compras propias y las unidades</td><td>Pedidos hechos con su propia cuenta</td></tr>
+          <tr><td><b>7 · Cierre</b></td><td>Pedidos por mes y su mejor mes</td><td>Mismos pedidos, agrupados por mes</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</section>
+
+<section class="band">
+  <div class="wrap">
+    <h2>Qué no muestra<small>Es para compartir, así que nada que sea dinero o de un paciente.</small></h2>
+    <div class="grid2">
+      <div class="box no"><h3>Nunca aparece</h3><ul><li>Ganancias, comisiones ni ventas en pesos</li><li>Nombre, teléfono o correo de ningún paciente</li><li>Qué compró cada paciente en particular</li><li>Cifras de otros profesionales</li></ul></div>
+      <div class="box"><h3>Sí aparece</h3><ul><li>Conteos: protocolos, pacientes, pedidos, unidades</li><li>Categorías y productos populares, sin precios</li><li>Un mensaje de Vita en cada pantalla</li><li>Botón para compartir como imagen o enlace</li></ul></div>
+    </div>
+  </div>
+</section>
+
+<section class="band">
+  <div class="wrap">
+    <h2>Cómo se arma<small>Para que se pueda hacer solo, para todos.</small></h2>
+    <div>
+      <p>Toda la historia sale de un solo bloque de datos, <code>RECAP</code>, al final de esta página. Para otro profesional se cambian ese bloque y nada más. Las pantallas, Vita y los globos no se tocan.</p>
+      <p>En la versión real, la app lo pide a un endpoint con la sesión del profesional y las cifras salen de las mismas consultas de esta prueba. Las pantallas con menos de cierto mínimo (por ejemplo, un profesional nuevo sin protocolos) se saltan solas, para que nadie vea un "0 pacientes".</p>
+    </div>
+  </div>
+</section>
+
+<section class="band ask">
+  <div class="wrap">
+    <h2>Para validar</h2>
+    <ol>
+      <li>¿Les gusta el tono de Vita en los globos, o lo quieren más serio?</li>
+      <li>¿Falta algún logro que se quiera presumir (racha de meses, primer protocolo, cuántos pacientes nuevos)?</li>
+      <li>¿Compartir como imagen de la pantalla, como video o como enlace a esta misma historia?</li>
+      <li>¿Sale en diciembre para todos, o cada profesional lo pide desde la app?</li>
+      <li>Las ilustraciones de esta versión son figuras sencillas. ¿Quieren ilustraciones propias, estilo la caja de Mercado Libre pero con Vita?</li>
+    </ol>
+  </div>
+</section>
+
+<footer>Mockup para el equipo de Vitahub. No es público ni se indexa. Datos de Rosa Elizabeth Mota Ortega al 16 de diciembre de 2026, solo conteos.</footer>
+
+<script>
+/* Todo lo que cambia de un profesional a otro. */
+const RECAP = {
+  nombre: "Rosa",
+  profesion: "Nutricionista",
+  ciudad: "Ixtlán del Río, Nayarit",
+  anio: 2026,
+  protocolos: 111,
+  pacientesCompraron: 19,
+  pacientesTotal: 40,
+  categorias: [["Herbales y adaptógenos", 39], ["Proteínas", 32], ["Omegas y ácidos grasos", 31]],
+  productoEstrella: { nombre: "Whey Protein Isolate", marca: "AMZ Nutrition", unidades: 86 },
+  marcaTop: { nombre: "NutriADN", unidades: 63 },
+  comprasPropias: 46,
+  unidadesPropias: 179,
+  pedidosPorMes: [12, 9, 13, 8, 8, 6, 8, 9, 7, 8, 2, 0],
+  mesesNombre: ["ene","feb","mar","abr","may","jun","jul","ago","sep","oct","nov","dic"],
+  mesesLargo: ["enero","febrero","marzo","abril","mayo","junio","julio","agosto","septiembre","octubre","noviembre","diciembre"]
+};
+
+const R = RECAP;
+const mejor = R.pedidosPorMes.indexOf(Math.max(...R.pedidosPorMes));
+const ICON_SHARE = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="M8.6 13.5l6.8 4M15.4 6.5l-6.8 4"/></svg>';
+const share = `<div class="share"><button type="button" data-share>${ICON_SHARE} Compartir</button></div>`;
+const num = (n, cls="") => `<span class="big ${cls}" data-count="${n}">0</span>`;
+const maxCat = R.categorias[0][1];
+const maxMes = Math.max(...R.pedidosPorMes);
+
+/* Cada pantalla trae su globo (posición propia) y su mensaje de Vita. */
+const PANTALLAS = [
+  { cls:"s1", bx:"50%", by:"67%", globo:"¡Vamos a ver cómo te fue!", estado:"calma", html:`
+    <div class="copy" style="top:30cqw"><p class="t">Tu ${R.anio} en Vitahub</p><span class="big m">¡Hola, ${R.nombre}!</span><p class="sub">${R.profesion} · ${R.ciudad}</p></div>` },
+  { cls:"s2", bx:"27%", by:"72%", globo:"Uno por cada plan que armaste", estado:"fiesta", html:`
+    <div class="copy"><p class="t">Armaste</p>${num(R.protocolos)}<p class="sub">protocolos para tus pacientes</p></div>
+    <div class="art"><div class="stack"><i></i><i></i><i></i></div></div>${share}` },
+  { cls:"s3", bx:"71%", by:"78%", globo:"Confían en ti", estado:"fiesta", html:`
+    <div class="copy"><p class="t">Compraron lo que les recomendaste</p>${num(R.pacientesCompraron)}<p class="sub">de tus ${R.pacientesTotal} pacientes</p></div>
+    <div class="art"><div class="dots" id="dots"></div></div>${share}` },
+  { cls:"s4", bx:"36%", by:"80%", globo:"Se nota tu lado herbolario", estado:"calma", html:`
+    <div class="copy"><p class="t">Tu categoría favorita</p><span class="big m">${R.categorias[0][0]}</span></div>
+    <div class="art"><div class="rank">${R.categorias.map(([n,v],i)=>`<div><span>${n}</span><em><b style="--w:${Math.round(v/maxCat*100)}%"></b></em></div>`).join("")}</div></div>${share}` },
+  { cls:"s5", bx:"69%", by:"80%", globo:"Tu producto de cabecera", estado:"calma", html:`
+    <div class="copy"><p class="t">Tu producto estrella</p><span class="big m">${R.productoEstrella.nombre}</span><p class="sub">${R.productoEstrella.marca} · ${R.productoEstrella.unidades} unidades<br>Tu marca más pedida: ${R.marcaTop.nombre}</p></div>
+    <div class="art"><svg class="bottle" viewBox="0 0 80 120" aria-hidden="true"><rect x="22" y="4" width="36" height="16" rx="4" fill="#2BB9B8"/><rect x="14" y="18" width="52" height="98" rx="12" fill="#fff"/><rect x="14" y="50" width="52" height="42" fill="#2BB9B8"/><circle cx="40" cy="71" r="10" fill="#fff"/><path d="M40 63v16M32 71h16" stroke="#0D2133" stroke-width="4" stroke-linecap="round"/></svg></div>${share}` },
+  { cls:"s6", bx:"30%", by:"69%", globo:"Tú también te cuidas", estado:"calma", html:`
+    <div class="copy"><p class="t">Hiciste</p>${num(R.comprasPropias)}<p class="sub">pedidos para ti, con ${R.unidadesPropias} unidades.<br>Predicas con el ejemplo.</p></div>
+    <div class="art"><svg class="leafy" viewBox="0 0 120 120" aria-hidden="true"><g class="shine"><circle cx="60" cy="60" r="52" fill="none" stroke="#fff" stroke-opacity=".35" stroke-width="2" stroke-dasharray="3 9"/></g><path d="M60 94V54" stroke="#fff" stroke-width="5" stroke-linecap="round"/><path d="M60 62C38 62 28 46 30 28c20-2 32 8 30 34z" fill="#fff"/><path d="M60 72C80 72 92 58 90 40c-20-2-32 10-30 32z" fill="#fff" fill-opacity=".8"/></svg></div>${share}` },
+  { cls:"s7", bx:"50%", by:"76%", globo:"Y lo que viene es mejor", estado:"fiesta", html:`
+    <div class="copy" style="top:19cqw"><p class="t">Tu mejor mes fue</p><span class="big m">${R.mesesLargo[mejor]}</span><p class="sub">con ${R.pedidosPorMes[mejor]} pedidos</p></div>
+    <div class="art" style="top:56cqw;display:block"><div style="display:grid;place-items:center"><div class="months">${R.pedidosPorMes.map((v,i)=>`<i class="${i===mejor?"best":""}" style="--h:${Math.round(v/maxMes*100)}%"></i>`).join("")}</div><div class="months-l">${R.mesesNombre.map(m=>`<span>${m}</span>`).join("")}</div></div></div>
+    <div class="share"><button type="button" class="cta" data-share>${ICON_SHARE} Compartir mi Recap ${R.anio}</button></div>` }
+];
+
+const DURACION = 5600;
+const stage = document.getElementById("stage");
+const slidesEl = document.getElementById("slides");
+const barsEl = document.getElementById("bars");
+const vita = document.getElementById("vita");
+const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+let i = -1, t0 = 0, pausado = false, restante = DURACION, raf = 0, contador = 0;
+
+slidesEl.innerHTML = PANTALLAS.map((p,k)=>`<div class="slide ${p.cls}" data-k="${k}" style="--bx:${p.bx};--by:${p.by}">${p.html}<div class="bubble">${p.globo}</div></div>`).join("");
+barsEl.innerHTML = PANTALLAS.map(()=>"<i><b></b></i>").join("");
+const slides = [...slidesEl.children], bars = [...barsEl.children];
+
+function puntos(el){
+  const d = el.querySelector("#dots"); if(!d) return;
+  d.innerHTML = Array.from({length:R.pacientesTotal},()=>"<i></i>").join("");
+  const hijos=[...d.children];
+  hijos.forEach((h,k)=>{ if(k<R.pacientesCompraron) setTimeout(()=>h.classList.add("f"), reduce?0:500+k*45); });
+}
+function contar(el){
+  el.querySelectorAll("[data-count]").forEach(n=>{
+    const meta=+n.dataset.count, ini=performance.now(), dur=reduce?0:1100;
+    const paso=(ahora)=>{ const p=dur?Math.min(1,(ahora-ini)/dur):1; n.textContent=Math.round(meta*(1-Math.pow(1-p,3))); if(p<1) requestAnimationFrame(paso); };
+    requestAnimationFrame(paso);
+  });
+}
+/* Vita se posa justo encima del globo de la pantalla. */
+function posarVita(k){
+  const s = slides[k], b = s.querySelector(".bubble");
+  const sr = stage.getBoundingClientRect();
+  const w = stage.clientWidth, h = stage.clientHeight;
+  const bw = b.offsetWidth, m = w*0.04;
+  let x = parseFloat(s.style.getPropertyValue("--bx"))/100*w;
+  x = Math.max(bw/2+m, Math.min(w-bw/2-m, x));
+  b.style.left = x+"px";
+  const y = parseFloat(s.style.getPropertyValue("--by"))/100*h - w*0.075;
+  vita.style.transform = `translate(${x}px,${y}px)`;
+  vita.classList.toggle("fiesta", PANTALLAS[k].estado==="fiesta");
+  clearTimeout(contador);
+  contador = setTimeout(()=>{ vita.classList.remove("hop"); void vita.offsetWidth; vita.classList.add("hop"); }, reduce?0:1000);
+}
+function ir(k){
+  if(k<0) k=0;
+  if(k>=PANTALLAS.length){ k=0; }
+  i=k;
+  slides.forEach((s,n)=>s.classList.toggle("on", n===k));
+  bars.forEach((b,n)=>{ b.classList.toggle("done", n<k); b.firstChild.style.width = n<k?"100%":"0"; });
+  puntos(slides[k]); contar(slides[k]);
+  posarVita(k);
+  restante = DURACION; t0 = performance.now();
+  cancelAnimationFrame(raf); raf = requestAnimationFrame(tick);
+}
+function tick(ahora){
+  if(!pausado){
+    const gastado = ahora - t0, p = Math.min(1, gastado/restante);
+    bars[i].firstChild.style.width = (p*100)+"%";
+    if(p>=1){ if(i===PANTALLAS.length-1){ bars[i].firstChild.style.width="100%"; return; } ir(i+1); return; }
+  }
+  raf = requestAnimationFrame(tick);
+}
+function pausar(v){
+  if(v===pausado) return;
+  pausado=v;
+  if(v){ restante -= performance.now()-t0; }
+  else { t0=performance.now(); raf=requestAnimationFrame(tick); }
+}
+document.getElementById("next").addEventListener("click",()=>ir(i+1));
+document.getElementById("prev").addEventListener("click",()=>ir(i-1));
+document.getElementById("mute").addEventListener("click",()=>ir(0));
+["pointerdown"].forEach(e=>stage.addEventListener(e,()=>pausar(true)));
+["pointerup","pointerleave","pointercancel"].forEach(e=>stage.addEventListener(e,()=>pausar(false)));
+addEventListener("keydown",e=>{ if(e.key==="ArrowRight") ir(i+1); if(e.key==="ArrowLeft") ir(i-1); });
+addEventListener("resize",()=>posarVita(i));
+document.addEventListener("click",async e=>{
+  const b = e.target.closest("[data-share]"); if(!b) return;
+  const texto = `Mi ${R.anio} en Vitahub: ${R.protocolos} protocolos y ${R.pacientesCompraron} pacientes que compraron.`;
+  try{
+    if(navigator.share) await navigator.share({title:"Mi Recap "+R.anio, text:texto, url:location.href});
+    else { await navigator.clipboard.writeText(texto+" "+location.href); b.lastChild.textContent=" Copiado"; setTimeout(()=>{b.lastChild.textContent=b.classList.contains("cta")?" Compartir mi Recap "+R.anio:" Compartir"},1800); }
+  }catch(_){}
+});
+/* arranca sin que Vita se vea volar desde la esquina */
+vita.style.transition="none"; posarVita(0); requestAnimationFrame(()=>{vita.style.transition="";}); ir(0);
+</script>
+</body>
+</html>
