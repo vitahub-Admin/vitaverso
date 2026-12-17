@@ -76,5 +76,5 @@ no por nombre. Si necesitan leerla completa con frecuencia, avisen y la volvemos
 - Lo de **envío por WhatsApp personal o copiar link** existe solo desde el 17-dic-2026; antes de eso esos
   protocolos figuran como `creado`. Vambe y compras tienen historia completa.
 - `visto_at` cuenta aperturas de la página del paciente; si el profesional abre su propio link, también cuenta.
-- Excluir las pruebas del equipo (por ejemplo el afiliado "maxi alem alem" (los carritos de prueba del equipo ya vienen como `tipo = 'prueba'` y quedan fuera solos)).
+- Los carritos de prueba del equipo (paciente "guile test") vienen como `tipo = 'prueba'` y quedan fuera solos. Aparte, excluir al afiliado "maxi alem alem", que es una cuenta de pruebas.
 - Solo leer: nada de escribir en estas tablas.
