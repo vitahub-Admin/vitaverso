@@ -16,7 +16,7 @@ Columnas de `vw_protocolos_embudo`:
 | Columna | Qué es |
 |---|---|
 | `token`, `created_at`, `owner_id`, `profesional` | el protocolo y su profesional (`owner_id` = `affiliates.shopify_customer_id`) |
-| `tipo` | `armador` (lo armó en el armador) · `tienda` (carrito compartido desde la tienda, con paciente) · `otro` (carrito suelto: **no es protocolo**, ignorar) · `prueba` (carrito de prueba del equipo: ignorar) |
+| `tipo` | `armador` (lo armó en el armador) · `tienda` (carrito compartido desde la tienda, con paciente) · `otro` (carrito suelto: **no es protocolo**, ignorar) |
 | `es_de_plan` | `true` = carrito nacido de la compra de un plan del paciente; **no es un protocolo armado**, excluir al contar |
 | `enviado`, `enviado_via`, `enviado_at` | salió hacia el paciente. Vía: `vambe` · `whatsapp_personal` · `copiar_link` |
 | `vambe_estado` | `enviado` · `entregado` · `leido` · `fallo` (solo envíos por Vambe) |
@@ -76,5 +76,5 @@ no por nombre. Si necesitan leerla completa con frecuencia, avisen y la volvemos
 - Lo de **envío por WhatsApp personal o copiar link** existe solo desde el 17-dic-2026; antes de eso esos
   protocolos figuran como `creado`. Vambe y compras tienen historia completa.
 - `visto_at` cuenta aperturas de la página del paciente; si el profesional abre su propio link, también cuenta.
-- Los carritos de prueba del equipo (paciente "guile test") vienen como `tipo = 'prueba'` y quedan fuera solos. Aparte, excluir al afiliado "maxi alem alem", que es una cuenta de pruebas.
+- Hay carritos y cuentas de prueba del equipo (por ejemplo el afiliado "maxi alem alem" y pacientes "guile test"): ignorarlos.
 - Solo leer: nada de escribir en estas tablas.
