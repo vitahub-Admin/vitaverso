@@ -9,13 +9,10 @@
 import { NextResponse } from "next/server";
 import { supabase } from "@/lib/supabase";
 import { idDeSesion } from "@/lib/sesionWeb";
-import { estadoMensajeWhatsApp, motivoLegible } from "@/app/services/vambeService";
+import { refrescarEstadoEnvio } from "@/lib/vambeEstado";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
-
-// Estados de Vambe → los que ve el profesional
-const ESTADOS = { accepted: "pendiente", queued: "pendiente", sent: "enviado", delivered: "entregado", read: "leido", failed: "fallo" };
 
 export async function GET(req) {
   const customerId = idDeSesion(req.cookies);
@@ -36,23 +33,8 @@ export async function GET(req) {
     return NextResponse.json({ ok: false, error: "No autorizado" }, { status: 403 });
   }
 
-  const envio = carrito.extra?.vambe_envios;
-  if (!envio?.messageId) return NextResponse.json({ ok: true, estado: "desconocido", final: true });
-
   try {
-    const st = await estadoMensajeWhatsApp(envio.messageId);
-    if (!st) return NextResponse.json({ ok: true, estado: "pendiente", final: false });
-
-    const estado = ESTADOS[String(st.status || "").toLowerCase()] || "pendiente";
-    const motivo = estado === "fallo" ? motivoLegible(st.failedReason) : undefined;
-    const final = estado === "leido" || estado === "fallo";
-
-    if (envio.estado !== estado) {
-      await supabase
-        .from("sharecarts")
-        .update({ extra: { ...carrito.extra, vambe_envios: { ...envio, estado, ...(motivo ? { motivo } : {}), actualizado: new Date().toISOString() } } })
-        .eq("token", token);
-    }
+    const { estado, motivo, final } = await refrescarEstadoEnvio(carrito);
     return NextResponse.json({ ok: true, estado, motivo, final });
   } catch (err) {
     console.error("[estado-envio]", err?.message);

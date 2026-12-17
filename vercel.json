@@ -19,6 +19,10 @@
     {
       "path": "/api/crons/eship-entregas",
       "schedule": "20 */3 * * *"
+    },
+    {
+      "path": "/api/crons/vambe-estado",
+      "schedule": "40 * * * *"
     }
   ]
 }
