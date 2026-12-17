@@ -94,15 +94,21 @@ export async function POST(req) {
 
     // Columnas de compartido (la primera vez); si la migración aún no existe, falla sin estorbar
     await supabase.from("sharecarts").update({ compartido_at: new Date().toISOString(), compartido_via: "vambe" }).eq("token", token).is("compartido_at", null);
+    // Último envío por Vambe: arranca en "enviado"; el cron y el armador lo suben a entregado / leído / fallo
+    await supabase.from("sharecarts").update({ vambe_estado: "enviado", vambe_entregado_at: null, vambe_leido_at: null, vambe_motivo: null }).eq("token", token);
 
     return NextResponse.json({ ok: true, enviado: true, messageId: r?.messageId || null, link });
   } catch (err) {
     console.error("[enviar-whatsapp]", err?.message);
     // `motivoTexto` va listo para mostrarse al profesional; `motivo` queda para diagnóstico
     const crudo = err?.vambe?.message || err?.vambe?.code || err?.message || "";
+    const motivoTexto = motivoLegible(crudo);
+    // Que quede constancia del rechazo (p. ej. el paciente pidió no recibir mensajes): si ya había un envío
+    // bueno de este protocolo no se pisa; solo se marca cuando no hay estado o ya estaba en fallo.
+    await supabase.from("sharecarts").update({ vambe_estado: "fallo", vambe_motivo: motivoTexto }).eq("token", token).or("vambe_estado.is.null,vambe_estado.eq.fallo");
     return falla("No se pudo enviar por Vambe", 502, {
       motivo: err?.vambe?.code || err?.vambe?.message || undefined,
-      motivoTexto: motivoLegible(crudo),
+      motivoTexto,
     });
   }
 }
