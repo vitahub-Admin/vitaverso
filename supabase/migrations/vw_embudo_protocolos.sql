@@ -2,7 +2,7 @@
 -- le pasó: se compartió, se entregó, se leyó, el paciente lo abrió, tocó Comprar, compró.
 -- Requiere las columnas de sharecarts_vambe_estado.sql, sharecarts_visto.sql y sharecarts_compartido.sql.
 --
--- Tipo: armador (origen protocolo / armador-checkout) | tienda (carrito compartido desde la tienda, sin origen,
+-- Tipo: prueba (carritos de prueba del equipo, nunca cuentan) | armador (origen protocolo / armador-checkout) | tienda (carrito compartido desde la tienda, sin origen,
 --   con nombre o teléfono de paciente) | otro (carritos sueltos: no cuentan como protocolo).
 -- Compra = venta de consultorio cobrada (ventas_efectivo pagada o local_orders pagado, por sharecart_token) o
 --         orden de Shopify pagada (paid / partially_paid / partially_refunded, status ≠ suspect) que trae
@@ -94,6 +94,8 @@ select
   coalesce(ag.ordenes_consultorio, 0) as ordenes_consultorio,
   coalesce(ag.monto_consultorio, 0)   as monto_consultorio,
   case
+    -- Pruebas del equipo (paciente "guile test" / "guille test"): nunca cuentan
+    when coalesce(s.name, s.extra -> 'patient_info' ->> 'name', '') ~* '^\s*guil+e\s*test' then 'prueba'
     when s.extra ->> 'origen' in ('protocolo', 'armador-checkout') then 'armador'
     when s.extra ->> 'origen' is null
          and (coalesce(trim(s.name), '') <> '' or coalesce(trim(s.extra -> 'patient_info' ->> 'name'), '') <> '' or coalesce(s.phone, '') <> '')
