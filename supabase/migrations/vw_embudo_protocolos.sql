@@ -2,7 +2,8 @@
 -- le pasó: se compartió, se entregó, se leyó, el paciente lo abrió, tocó Comprar, compró.
 -- Requiere las columnas de sharecarts_vambe_estado.sql, sharecarts_visto.sql y sharecarts_compartido.sql.
 --
--- Compra = orden de Shopify pagada (paid / partially_paid / partially_refunded, status ≠ suspect) que trae
+-- Compra = venta de consultorio cobrada (ventas_efectivo.estado = 'pagada', ligada por sharecart_token) o
+--         orden de Shopify pagada (paid / partially_paid / partially_refunded, status ≠ suspect) que trae
 --   · el token del carrito en orders.share_cart, o
 --   · el token de un carrito nacido de su plan (sharecarts.extra->>'plan_slug' = planes_paciente.slug).
 -- Los protocolos anteriores al registro de "compartido" que salieron por WhatsApp personal o copiando el link
@@ -17,20 +18,29 @@ with validas as (
     and coalesce(status, '') <> 'suspect'
 ),
 compras as (
-  select s.token as token_origen, o.order_id, o.total, o.shopify_created_at
+  -- Shopify: el token del carrito en la orden
+  select s.token as token_origen, 'o' || o.order_id::text as compra_id, o.total, o.shopify_created_at as fecha, 'shopify' as canal
   from sharecarts s
   join validas o on o.share_cart = s.token
   union
-  select p.origen_token, o.order_id, o.total, o.shopify_created_at
+  -- Shopify: carrito nacido del plan del paciente
+  select p.origen_token, 'o' || o.order_id::text, o.total, o.shopify_created_at, 'shopify'
   from planes_paciente p
   join sharecarts s2 on s2.extra ->> 'plan_slug' = p.slug
   join validas o on o.share_cart = s2.token
+  union
+  -- Consultorio: ventas cobradas en efectivo, que no pasan por Shopify
+  select v.sharecart_token, 'v' || v.id::text, v.total, v.created_at, 'consultorio'
+  from ventas_efectivo v
+  where v.estado = 'pagada' and v.sharecart_token is not null
 ),
 agg as (
   select token_origen,
-         count(*)                   as ordenes,
-         sum(total)                 as monto,
-         min(shopify_created_at)    as primera_compra_at
+         count(*)                                       as ordenes,
+         sum(total)                                     as monto,
+         min(fecha)                                     as primera_compra_at,
+         count(*) filter (where canal = 'consultorio') as ordenes_consultorio,
+         coalesce(sum(total) filter (where canal = 'consultorio'), 0) as monto_consultorio
   from compras
   group by token_origen
 )
@@ -70,7 +80,9 @@ select
     when s.vambe_estado = 'fallo'                            then 'fallo'
     when s.compartido_at is not null or s.vambe_estado is not null then 'enviado'
     else 'creado'
-  end as etapa
+  end as etapa,
+  coalesce(ag.ordenes_consultorio, 0) as ordenes_consultorio,
+  coalesce(ag.monto_consultorio, 0)   as monto_consultorio
 from sharecarts s
 left join affiliates a on a.shopify_customer_id::text = s.owner_id::text
 left join agg ag on ag.token_origen = s.token;
@@ -94,7 +106,9 @@ select
   coalesce(sum(monto), 0)                                                  as monto_comprado,
   round(100.0 * count(*) filter (where visto_at is not null) / nullif(count(*) filter (where enviado), 0), 1) as pct_abiertos,
   round(100.0 * count(*) filter (where compro)               / nullif(count(*) filter (where enviado), 0), 1) as pct_compraron,
-  max(created_at)                                                          as ultimo_protocolo_at
+  max(created_at)                                                          as ultimo_protocolo_at,
+  count(*) filter (where ordenes_consultorio > 0)                          as compraron_consultorio,
+  coalesce(sum(monto_consultorio), 0)                                      as monto_consultorio
 from vw_protocolos_embudo
 where not es_de_plan
   and origen in ('protocolo', 'armador-checkout')
