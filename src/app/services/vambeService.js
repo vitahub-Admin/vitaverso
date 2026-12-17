@@ -143,7 +143,7 @@ export async function estadoMensajeWhatsApp(messageId) {
 export function motivoLegible(texto) {
   const t = String(texto || '').toLowerCase();
   if (/opted out|opt-out|opt out/.test(t))
-    return 'Tu paciente pidió no recibir mensajes por WhatsApp de Vitahub.';
+    return 'No pudimos entregar el mensaje: el número puede ser incorrecto, no tener WhatsApp o no poder recibirlo.';
   if (/undeliverable|no registrado|not registered|incorrect|invalid.*(phone|number)|invalid_phone/.test(t))
     return 'Ese número no parece tener WhatsApp, o no puede recibir mensajes. Revisa que esté bien escrito.';
   if (/24|re-?engagement|window/.test(t))
