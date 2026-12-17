@@ -44,10 +44,37 @@ Shopify. Las compras llegan por **tres caminos**, y la vista ya los junta:
 
 Quien lea solo `orders` verá 0 compras en profesionales que venden en su consultorio (por ejemplo Rosa Mota).
 
+## Cómo armar el funnel
+
+Una fila = un protocolo. Las etapas no son excluyentes; son cosas que le pasaron al protocolo:
+
+1. **Armado:** la fila existe (`tipo in ('armador','tienda')`, `not es_de_plan`).
+2. **Enviado:** `enviado`. Con `enviado_via`: `vambe` es envío automático; `whatsapp_personal` y `copiar_link` son
+   **intención** (el profesional tocó el botón), no confirmación.
+3. **Alcance del envío por Vambe** (solo `enviado_via = 'vambe'`): `vambe_estado` = `enviado` → `entregado` → `leido`, o
+   `fallo` (con `vambe_motivo`). Un `fallo` incluye los rechazos inmediatos (el paciente pidió no recibir mensajes,
+   número sin WhatsApp). El estado es el del **último** envío; si lo reenvían, se reinicia.
+4. **Abierto:** `visto_at is not null`. Es la confirmación real para cualquier vía (incluidos link y WhatsApp personal).
+5. **Clic en comprar:** `comprar_clic_at is not null`.
+6. **Compró:** `compro`.
+
+`etapa` ya resume la más avanzada si prefieren una sola columna. Ejemplo:
+
+```sql
+select enviado_via, vambe_estado, count(*) from vw_protocolos_embudo
+where not es_de_plan and tipo in ('armador','tienda') and enviado
+group by 1, 2;
+```
+
+## Rendimiento
+
+Leer toda la vista es pesado (unos 4 s en el resumen completo). **Filtren por `owner_id` o `token`** (menos de 1 s) y
+no por nombre. Si necesitan leerla completa con frecuencia, avisen y la volvemos tabla con refresco.
+
 ## Reglas y límites
 
 - Lo de **envío por WhatsApp personal o copiar link** existe solo desde el 17-dic-2026; antes de eso esos
   protocolos figuran como `creado`. Vambe y compras tienen historia completa.
 - `visto_at` cuenta aperturas de la página del paciente; si el profesional abre su propio link, también cuenta.
-- Excluir las pruebas del equipo (por ejemplo el afiliado "maxi alem alem").
+- Excluir las pruebas del equipo (por ejemplo el afiliado "maxi alem alem" y los carritos con paciente "guile test").
 - Solo leer: nada de escribir en estas tablas.
