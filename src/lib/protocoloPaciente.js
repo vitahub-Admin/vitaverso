@@ -550,6 +550,13 @@ ${SCRIPT}
 <script>
 ${SCRIPT_PLAN}
 </script>
+<script>
+/* Aviso a Vitahub de que el paciente abrió su protocolo (se guarda en el sharecart del profesional) */
+(function(){var h=location.hostname;if(h!=="cart.vitahub.mx"&&h!=="pro.vitahub.mx")return;
+var slug=document.body.getAttribute("data-slug")||"";if(slug.length<12||!navigator.sendBeacon)return;
+function av(e){try{navigator.sendBeacon("https://pro.vitahub.mx/api/protocolo/visto",slug+"|"+e)}catch(x){}}
+av("visto");var c=document.getElementById("cta");if(c)c.addEventListener("click",function(){av("comprar")});})();
+</script>
 </body>
 </html>`;
 }
