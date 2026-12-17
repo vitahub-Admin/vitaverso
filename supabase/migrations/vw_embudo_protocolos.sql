@@ -2,7 +2,9 @@
 -- le pasó: se compartió, se entregó, se leyó, el paciente lo abrió, tocó Comprar, compró.
 -- Requiere las columnas de sharecarts_vambe_estado.sql, sharecarts_visto.sql y sharecarts_compartido.sql.
 --
--- Compra = venta de consultorio cobrada (ventas_efectivo.estado = 'pagada', ligada por sharecart_token) o
+-- Tipo: armador (origen protocolo / armador-checkout) | tienda (carrito compartido desde la tienda, sin origen,
+--   con nombre o teléfono de paciente) | otro (carritos sueltos: no cuentan como protocolo).
+-- Compra = venta de consultorio cobrada (ventas_efectivo pagada o local_orders pagado, por sharecart_token) o
 --         orden de Shopify pagada (paid / partially_paid / partially_refunded, status ≠ suspect) que trae
 --   · el token del carrito en orders.share_cart, o
 --   · el token de un carrito nacido de su plan (sharecarts.extra->>'plan_slug' = planes_paciente.slug).
@@ -33,6 +35,14 @@ compras as (
   select v.sharecart_token, 'v' || v.id::text, v.total, v.created_at, 'consultorio'
   from ventas_efectivo v
   where v.estado = 'pagada' and v.sharecart_token is not null
+  union
+  -- Consultorio: cobro con tarjeta (local_orders). Se excluyen las pruebas (mock_) y los cierres de liquidación,
+  -- que ya están contados como venta en efectivo.
+  select l.sharecart_token, 'l' || l.id::text, l.total, coalesce(l.paid_at, l.created_at), 'consultorio'
+  from local_orders l
+  where l.estado = 'pagado' and l.sharecart_token is not null
+    and coalesce(l.payment_id, '') not like 'mock\_%'
+    and not exists (select 1 from liquidaciones_efectivo le where le.local_order_id = l.id)
 ),
 agg as (
   select token_origen,
@@ -82,7 +92,14 @@ select
     else 'creado'
   end as etapa,
   coalesce(ag.ordenes_consultorio, 0) as ordenes_consultorio,
-  coalesce(ag.monto_consultorio, 0)   as monto_consultorio
+  coalesce(ag.monto_consultorio, 0)   as monto_consultorio,
+  case
+    when s.extra ->> 'origen' in ('protocolo', 'armador-checkout') then 'armador'
+    when s.extra ->> 'origen' is null
+         and (coalesce(trim(s.name), '') <> '' or coalesce(trim(s.extra -> 'patient_info' ->> 'name'), '') <> '' or coalesce(s.phone, '') <> '')
+                                                                    then 'tienda'
+    else 'otro'
+  end as tipo
 from sharecarts s
 left join affiliates a on a.shopify_customer_id::text = s.owner_id::text
 left join agg ag on ag.token_origen = s.token;
@@ -108,8 +125,10 @@ select
   round(100.0 * count(*) filter (where compro)               / nullif(count(*) filter (where enviado), 0), 1) as pct_compraron,
   max(created_at)                                                          as ultimo_protocolo_at,
   count(*) filter (where ordenes_consultorio > 0)                          as compraron_consultorio,
-  coalesce(sum(monto_consultorio), 0)                                      as monto_consultorio
+  coalesce(sum(monto_consultorio), 0)                                      as monto_consultorio,
+  count(*) filter (where tipo = 'armador')                                 as protocolos_armador,
+  count(*) filter (where tipo = 'tienda')                                  as protocolos_tienda
 from vw_protocolos_embudo
 where not es_de_plan
-  and origen in ('protocolo', 'armador-checkout')
+  and tipo in ('armador', 'tienda')
 group by owner_id;
