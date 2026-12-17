@@ -1181,6 +1181,87 @@ function DraftView({ carrito, patientData, onPatientChange, customerId, protocol
             </div>
           </div>
 
+          {/* Protocolo listo: arriba, junto al teléfono, para no bajar a buscarlo */}
+          {checkoutUrl && (
+            <div className="bg-[#E6F4F8] border border-[#C2DFE8] rounded-xl p-4 space-y-3">
+              <p className="text-[10px] font-extrabold uppercase tracking-widest text-[#1F8383]">Protocolo listo para enviar</p>
+              {estadoEnvio && (() => {
+                const quien = patientData.nombre?.trim() || "tu paciente";
+                const f = estadoEnvio.fase;
+                if (f === "fallo") return (
+                  <div role="alert" className="text-xs bg-amber-50 border border-amber-300 rounded-lg px-3 py-2 space-y-0.5">
+                    <p className="font-bold text-amber-800">No se pudo enviar por WhatsApp</p>
+                    <p className="text-amber-800 leading-snug">{estadoEnvio.motivo} Puedes mandárselo tú desde tu WhatsApp.</p>
+                  </div>
+                );
+                const texto = f === "leido" ? `${quien} ya lo leyó`
+                  : f === "entregado" ? `Entregado a ${quien}`
+                  : f === "enviado" ? `Enviado a ${quien}`
+                  : `Enviando a ${quien}…`;
+                const marca = f === "leido" ? "✓✓" : f === "entregado" ? "✓✓" : f === "enviado" ? "✓" : "";
+                return (
+                  <p role="status" className={`text-xs font-semibold rounded-lg px-3 py-2 border ${f === "pendiente" ? "text-[#1b3f7a] bg-white border-[#C2DFE8]" : "text-emerald-700 bg-emerald-50 border-emerald-200"}`}>
+                    {marca && <span className={`mr-1.5 font-extrabold ${f === "leido" ? "text-sky-500" : ""}`}>{marca}</span>}{texto}
+                  </p>
+                );
+              })()}
+              {/* Acción principal: WhatsApp (si ya salió por Vambe, queda para reenviar por tu cuenta) */}
+              {whatsappUrl ? (
+                <>
+                  <button onClick={() => window.open(whatsappUrl, "_blank")}
+                    className={enviadoVambe && estadoEnvio?.fase !== "fallo"
+                      ? "w-full border border-[#25D366] text-[#128C7E] bg-white text-sm py-2.5 rounded-lg font-semibold hover:bg-[#F0FBF4] transition-colors flex items-center justify-center gap-2"
+                      : "w-full bg-[#25D366] text-white text-sm py-2.5 rounded-lg font-semibold hover:bg-[#1ebe5b] transition-colors flex items-center justify-center gap-2"}>
+                    <MessageCircle size={15} /> {estadoEnvio?.fase === "fallo" ? "Enviarlo desde mi WhatsApp" : enviadoVambe ? "Abrir WhatsApp por mi cuenta" : "Abrir WhatsApp"}
+                  </button>
+                  {/* Salida de emergencia, a propósito discreta: el camino bueno es
+                      WhatsApp. Esto queda para cuando no se abre — pasa en laptops
+                      sin la sesión de WhatsApp Web vinculada. Sin PDF: la receta le
+                      llega a la paciente por mail cuando compra. */}
+                  <button onClick={copy} className="w-full text-[#1F8383] text-xs font-medium hover:underline transition-colors">
+                    {copied ? "¡Copiado!" : "¿No se abrió? Copiar link"}
+                  </button>
+                </>
+              ) : (
+                /* Sin teléfono: el link es la acción principal, para pegarlo donde el profesional quiera */
+                <button onClick={copy}
+                  className="w-full bg-[#1b3f7a] text-white text-sm py-2.5 rounded-lg font-semibold hover:bg-[#162d60] transition-colors flex items-center justify-center gap-2">
+                  {copied ? <Check size={15} /> : <LinkIcon size={15} />} {copied ? "¡Copiado!" : "Copiar link"}
+                </button>
+              )}
+
+              {/* Guardar como plantilla — solo si el protocolo tiene cuerpo y
+                  no vino ya de una plantilla */}
+              {carrito.length >= 3 && protocoloOrigen?.status !== "plantilla" && (
+                plantillaLista ? (
+                  <div className="bg-white border border-[#C2DFE8] rounded-lg p-3">
+                    <p className="text-xs font-semibold text-[#1F8383]">
+                      Plantilla guardada. La vas a encontrar en el inicio del armador.
+                    </p>
+                  </div>
+                ) : (
+                  <div className="bg-white border border-[#C2DFE8] rounded-lg p-3 space-y-2">
+                    <p className="text-xs text-[#5B7A8C] leading-snug">
+                      Armaste un protocolo de {carrito.length} productos.
+                      <span className="font-semibold text-[#1b3f7a]"> ¿Lo guardas como plantilla</span> para reutilizarlo?
+                    </p>
+                    <div className="flex gap-2">
+                      <input type="text" value={nombrePlantilla} maxLength={60}
+                        onChange={e => setNombrePlantilla(e.target.value)}
+                        onKeyDown={e => { if (e.key === "Enter") guardarPlantilla(); }}
+                        placeholder="Ej: Protocolo tiroides"
+                        className="flex-1 min-w-0 border border-[#D0E4EC] rounded-lg px-2.5 py-1.5 text-xs text-[#1b3f7a] placeholder:text-[#B0C8D4] focus:outline-none focus:border-[#2BB9B8]" />
+                      <button onClick={guardarPlantilla} disabled={!nombrePlantilla.trim() || guardando}
+                        className="bg-[#2BB9B8] text-[#0D2133] text-xs font-semibold px-3 py-1.5 rounded-lg hover:bg-[#26A3A2] transition-colors disabled:opacity-40 shrink-0">
+                        Guardar
+                      </button>
+                    </div>
+                  </div>
+                )
+              )}
+            </div>
+          )}
+
           {/* Productos agotados — el checkout los va a rechazar, mejor avisar acá */}
           {agotados.length > 0 && (
             <div className="bg-red-50 border border-red-200 rounded-xl p-3.5">
@@ -1358,85 +1439,7 @@ function DraftView({ carrito, patientData, onPatientChange, customerId, protocol
 
           {/* Acciones */}
           {error && <p className="text-red-500 text-xs">{error}</p>}
-          {checkoutUrl ? (
-            <div className="bg-[#E6F4F8] border border-[#C2DFE8] rounded-xl p-4 space-y-3">
-              <p className="text-[10px] font-extrabold uppercase tracking-widest text-[#1F8383]">Protocolo listo para enviar</p>
-              {estadoEnvio && (() => {
-                const quien = patientData.nombre?.trim() || "tu paciente";
-                const f = estadoEnvio.fase;
-                if (f === "fallo") return (
-                  <div role="alert" className="text-xs bg-amber-50 border border-amber-300 rounded-lg px-3 py-2 space-y-0.5">
-                    <p className="font-bold text-amber-800">No se pudo enviar por WhatsApp</p>
-                    <p className="text-amber-800 leading-snug">{estadoEnvio.motivo} Puedes mandárselo tú desde tu WhatsApp.</p>
-                  </div>
-                );
-                const texto = f === "leido" ? `${quien} ya lo leyó`
-                  : f === "entregado" ? `Entregado a ${quien}`
-                  : f === "enviado" ? `Enviado a ${quien}`
-                  : `Enviando a ${quien}…`;
-                const marca = f === "leido" ? "✓✓" : f === "entregado" ? "✓✓" : f === "enviado" ? "✓" : "";
-                return (
-                  <p role="status" className={`text-xs font-semibold rounded-lg px-3 py-2 border ${f === "pendiente" ? "text-[#1b3f7a] bg-white border-[#C2DFE8]" : "text-emerald-700 bg-emerald-50 border-emerald-200"}`}>
-                    {marca && <span className={`mr-1.5 font-extrabold ${f === "leido" ? "text-sky-500" : ""}`}>{marca}</span>}{texto}
-                  </p>
-                );
-              })()}
-              {/* Acción principal: WhatsApp (si ya salió por Vambe, queda para reenviar por tu cuenta) */}
-              {whatsappUrl ? (
-                <>
-                  <button onClick={() => window.open(whatsappUrl, "_blank")}
-                    className={enviadoVambe && estadoEnvio?.fase !== "fallo"
-                      ? "w-full border border-[#25D366] text-[#128C7E] bg-white text-sm py-2.5 rounded-lg font-semibold hover:bg-[#F0FBF4] transition-colors flex items-center justify-center gap-2"
-                      : "w-full bg-[#25D366] text-white text-sm py-2.5 rounded-lg font-semibold hover:bg-[#1ebe5b] transition-colors flex items-center justify-center gap-2"}>
-                    <MessageCircle size={15} /> {estadoEnvio?.fase === "fallo" ? "Enviarlo desde mi WhatsApp" : enviadoVambe ? "Abrir WhatsApp por mi cuenta" : "Abrir WhatsApp"}
-                  </button>
-                  {/* Salida de emergencia, a propósito discreta: el camino bueno es
-                      WhatsApp. Esto queda para cuando no se abre — pasa en laptops
-                      sin la sesión de WhatsApp Web vinculada. Sin PDF: la receta le
-                      llega a la paciente por mail cuando compra. */}
-                  <button onClick={copy} className="w-full text-[#1F8383] text-xs font-medium hover:underline transition-colors">
-                    {copied ? "¡Copiado!" : "¿No se abrió? Copiar link"}
-                  </button>
-                </>
-              ) : (
-                /* Sin teléfono: el link es la acción principal, para pegarlo donde el profesional quiera */
-                <button onClick={copy}
-                  className="w-full bg-[#1b3f7a] text-white text-sm py-2.5 rounded-lg font-semibold hover:bg-[#162d60] transition-colors flex items-center justify-center gap-2">
-                  {copied ? <Check size={15} /> : <LinkIcon size={15} />} {copied ? "¡Copiado!" : "Copiar link"}
-                </button>
-              )}
-
-              {/* Guardar como plantilla — solo si el protocolo tiene cuerpo y
-                  no vino ya de una plantilla */}
-              {carrito.length >= 3 && protocoloOrigen?.status !== "plantilla" && (
-                plantillaLista ? (
-                  <div className="bg-white border border-[#C2DFE8] rounded-lg p-3">
-                    <p className="text-xs font-semibold text-[#1F8383]">
-                      Plantilla guardada. La vas a encontrar en el inicio del armador.
-                    </p>
-                  </div>
-                ) : (
-                  <div className="bg-white border border-[#C2DFE8] rounded-lg p-3 space-y-2">
-                    <p className="text-xs text-[#5B7A8C] leading-snug">
-                      Armaste un protocolo de {carrito.length} productos.
-                      <span className="font-semibold text-[#1b3f7a]"> ¿Lo guardas como plantilla</span> para reutilizarlo?
-                    </p>
-                    <div className="flex gap-2">
-                      <input type="text" value={nombrePlantilla} maxLength={60}
-                        onChange={e => setNombrePlantilla(e.target.value)}
-                        onKeyDown={e => { if (e.key === "Enter") guardarPlantilla(); }}
-                        placeholder="Ej: Protocolo tiroides"
-                        className="flex-1 min-w-0 border border-[#D0E4EC] rounded-lg px-2.5 py-1.5 text-xs text-[#1b3f7a] placeholder:text-[#B0C8D4] focus:outline-none focus:border-[#2BB9B8]" />
-                      <button onClick={guardarPlantilla} disabled={!nombrePlantilla.trim() || guardando}
-                        className="bg-[#2BB9B8] text-[#0D2133] text-xs font-semibold px-3 py-1.5 rounded-lg hover:bg-[#26A3A2] transition-colors disabled:opacity-40 shrink-0">
-                        Guardar
-                      </button>
-                    </div>
-                  </div>
-                )
-              )}
-            </div>
-          ) : (
+          {!checkoutUrl && (
             <div className="space-y-2">
               {/* Guardar como plantilla: a la vista, sin esperar a enviar. Una plantilla se reusa
                   con otro paciente; el borrador de abajo es para seguir después con este. */}
