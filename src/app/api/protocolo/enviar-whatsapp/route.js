@@ -92,6 +92,9 @@ export async function POST(req) {
       })
       .eq("token", token);
 
+    // Columnas de compartido (la primera vez); si la migración aún no existe, falla sin estorbar
+    await supabase.from("sharecarts").update({ compartido_at: new Date().toISOString(), compartido_via: "vambe" }).eq("token", token).is("compartido_at", null);
+
     return NextResponse.json({ ok: true, enviado: true, messageId: r?.messageId || null, link });
   } catch (err) {
     console.error("[enviar-whatsapp]", err?.message);

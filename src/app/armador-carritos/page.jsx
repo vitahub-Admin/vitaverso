@@ -770,6 +770,12 @@ function DraftView({ carrito, patientData, onPatientChange, customerId, protocol
   const [estadoEnvio, setEstadoEnvio] = useState(null);
   const sondeo = useRef(0);
   // Pregunta cada pocos segundos cómo va el mensaje, hasta que se lea, falle o pasen ~50 s
+  // Avisa que el protocolo salió hacia el paciente por la vía del profesional (queda en sharecarts.compartido_*)
+  const tokenEnvio = useRef(null);
+  const marcarCompartido = (via) => {
+    if (!tokenEnvio.current) return;
+    fetch("/api/protocolo/compartido", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ token: tokenEnvio.current, via }) }).catch(() => {});
+  };
   const sondearEstado = async (tokenCarrito) => {
     const id = ++sondeo.current;
     for (let n = 0; n < 20; n++) {
@@ -1042,6 +1048,7 @@ function DraftView({ carrito, patientData, onPatientChange, customerId, protocol
         } catch { /* se queda el link directo */ }
       }
 
+      tokenEnvio.current = data.token;
       setCheckoutUrl(url);
       if (soloLink) { setWhatsappUrl(null); setEnviadoVambe(false); return; }
       // Componer y abrir WhatsApp automáticamente
@@ -1075,10 +1082,10 @@ function DraftView({ carrito, patientData, onPatientChange, customerId, protocol
       } else if (fallo) {
         // Se avisa y se deja el botón de WhatsApp para que lo mande el profesional (no se abre solo)
         setEstadoEnvio({ fase: "fallo", motivo: fallo });
-      } else window.open(wa, "_blank");
+      } else { window.open(wa, "_blank"); marcarCompartido("whatsapp_personal"); }
     } catch (e) { setErrorEnvio(e.message); } finally { setLoading(false); }
   };
-  const copy =() => { navigator.clipboard.writeText(checkoutUrl); setCopied(true); setTimeout(() => setCopied(false), 2200); };
+  const copy =() => { marcarCompartido("copiar_link"); navigator.clipboard.writeText(checkoutUrl); setCopied(true); setTimeout(() => setCopied(false), 2200); };
 
   return (
     <div className="max-w-[960px] mx-auto px-4 sm:px-6 py-6">
@@ -1208,7 +1215,7 @@ function DraftView({ carrito, patientData, onPatientChange, customerId, protocol
               {/* Acción principal: WhatsApp (si ya salió por Vambe, queda para reenviar por tu cuenta) */}
               {whatsappUrl ? (
                 <>
-                  <button onClick={() => window.open(whatsappUrl, "_blank")}
+                  <button onClick={() => { window.open(whatsappUrl, "_blank"); marcarCompartido("whatsapp_personal"); }}
                     className={enviadoVambe && estadoEnvio?.fase !== "fallo"
                       ? "w-full border border-[#25D366] text-[#128C7E] bg-white text-sm py-2.5 rounded-lg font-semibold hover:bg-[#F0FBF4] transition-colors flex items-center justify-center gap-2"
                       : "w-full bg-[#25D366] text-white text-sm py-2.5 rounded-lg font-semibold hover:bg-[#1ebe5b] transition-colors flex items-center justify-center gap-2"}>
