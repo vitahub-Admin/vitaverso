@@ -2393,7 +2393,9 @@ function ArmadorCarritosInner() {
   useEffect(() => {
     vita.setAnclaje(aiMode ? "lupa" : "buscador");
     return () => vita.setAnclaje(null);
-  }, [aiMode]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [aiMode]);
+  // Al salir del armador, Vita deja de depender de esta pantalla
+  useEffect(() => () => { vita.accionesRef.current = null; }, []); // eslint-disable-line react-hooks/exhaustive-deps // eslint-disable-line react-hooks/exhaustive-deps
   const [productos, setProductos]   = useState([]);
   const [loading, setLoading]       = useState(false);
   const [error, setError]           = useState(null);

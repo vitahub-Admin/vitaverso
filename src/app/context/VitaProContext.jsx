@@ -181,9 +181,9 @@ export function VitaProProvider({ children }) {
   // Abrir a Vita: en el armador activa su modo en el buscador; en otra vista abre el panel
   const abrir = useCallback(() => {
     mostrar();
-    if (accionesRef.current?.activarVita) accionesRef.current.activarVita();
+    if (anclaje && accionesRef.current?.activarVita) accionesRef.current.activarVita();
     else setAbierto(true);
-  }, [mostrar]);
+  }, [mostrar, anclaje]);
   const cerrar = useCallback(() => setAbierto(false), []);
 
   const value = {
