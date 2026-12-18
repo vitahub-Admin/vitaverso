@@ -7,6 +7,8 @@ import Cookies from "js-cookie";
 import { useCustomer } from "../context/CustomerContext.jsx";
 import { useSidebar } from "../context/SidebarContext.jsx";
 import { useTour } from "../context/TourContext.jsx";
+import { useVitaPro } from "../context/VitaProContext.jsx";
+import VitaLuz from "./vita/VitaLuz";
 import { useVentasLocales } from "./useVentasLocales";
 
 import {
@@ -94,6 +96,7 @@ export default function Sidebar() {
   // En celular el menú es un cajón: siempre con textos, el "colapsar" solo aplica a escritorio
   const collapsed = colapsadoEscritorio && !isMobile;
   const tour = useTour();
+  const vita = useVitaPro();
   // Ventas locales: solo aparece para quien tiene el cobro en efectivo habilitado
   const ventasLocales = useVentasLocales(pathname);
 
@@ -256,6 +259,25 @@ export default function Sidebar() {
         [&::-webkit-scrollbar-thumb]:bg-gray-200
         [&::-webkit-scrollbar-thumb]:rounded-full
       ">
+        {/* ── Vita ── */}
+        {vita && (
+          <button
+            onClick={() => { vita.abrir(); if (isMobile) setMobileOpen(false); }}
+            title={collapsed ? "Hablar con Vita" : undefined}
+            className={`
+              flex items-center gap-3 mb-1
+              ${collapsed ? "justify-center" : "justify-start"}
+              px-2.5 py-1.5 rounded-xl text-sm font-semibold transition-all
+              bg-[#EAF8F8] text-[#1F8383] hover:bg-[#D5F1F1]
+            `}
+          >
+            <span className="w-[17px] h-[17px] flex items-center justify-center shrink-0 overflow-visible">
+              <VitaLuz lado={30} estado="calma" style={{ flex: "none" }} />
+            </span>
+            {!collapsed && <span className="truncate">Hablar con Vita</span>}
+          </button>
+        )}
+
         {/* ── Recorrido guiado ── */}
         {tour && (
           <button

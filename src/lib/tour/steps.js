@@ -11,18 +11,32 @@
  *
  * Si un target no aparece, el motor avanza al siguiente en vez de colgarse
  * (ver TourContext). Un paso roto nunca deja al usuario encerrado.
+ *
+ * Quien habla es Vita, la lucecita de Vitahub: los textos van en su voz (primera persona,
+ * tuteando, cálida y breve). Un paso sin `target` es una pantalla centrada (presentación
+ * y despedida): no señala nada y puede traer `cta` (texto del botón principal).
  */
 
 export const TOUR_ID = "bienvenida-v1";
 
 export const TOUR_STEPS = [
+  // ── 0. Presentación ─────────────────────────────────────────────────────
+  {
+    id: "vita-intro",
+    path: "/home",
+    target: null,
+    title: "Hola, soy Vita",
+    body: "Soy la guía de Vitahub. Te voy a enseñar cómo armar protocolos, cómo vender desde tu tienda y dónde ver tus comisiones. Son unos minutos, y puedes salir cuando quieras.",
+    cta: "Empezar el recorrido",
+  },
+
   // ── 1. Datos personales ─────────────────────────────────────────────────
   {
     id: "datos-intro",
     path: "/mis-datos",
     target: "datos-form",
     title: "Empecemos por tus datos",
-    body: "Aquí viven los datos con los que te identificamos y te pagamos. Revísalos una vez y no tienes que volver.",
+    body: "Aquí viven los datos con los que te identificamos y te pagamos. Revísalos una vez y ya no tienes que volver.",
     placement: "bottom",
   },
   {
@@ -30,7 +44,7 @@ export const TOUR_STEPS = [
     path: "/mis-datos",
     target: "datos-clabe",
     title: "Tu CLABE es lo más importante",
-    body: "No se pide durante el registro, así que suele quedar vacía. Sin CLABE no podemos depositarte las comisiones que generes.",
+    body: "No te la pedimos al registrarte, así que suele quedar vacía. Sin CLABE no puedo avisarte de un depósito: no podemos pagarte las comisiones que generes.",
     placement: "bottom",
   },
 
@@ -44,7 +58,7 @@ export const TOUR_STEPS = [
     query: "tab=vitaminas",
     target: "buscador",
     title: "Aquí armas los protocolos",
-    body: "Busca por nombre de producto, o describe el caso de tu paciente y deja que la búsqueda con IA te sugiera ingredientes.",
+    body: "Busca por nombre de producto, componente o marca. Y si prefieres contarme el caso de tu paciente, mira el siguiente paso.",
     placement: "bottom",
   },
   {
@@ -52,8 +66,8 @@ export const TOUR_STEPS = [
     path: "/armador-carritos",
     query: "tab=vitaminas",
     target: "buscador-ia",
-    title: "Búsqueda con IA",
-    body: "Escribe algo como “mujer de 45 con fatiga y caída de cabello” y te devuelve los ingredientes relevantes con los productos que los contienen.",
+    title: "Cámbiame a Vita y cuéntame el caso",
+    body: "Con este switch el buscador pasa a ser una conversación conmigo. Escríbeme algo como “mujer de 45 con fatiga y caída de cabello” y te traigo opciones del catálogo, listas para agregar a tu protocolo.",
     placement: "bottom",
   },
   {
@@ -81,7 +95,7 @@ export const TOUR_STEPS = [
     path: "/mi-tienda",
     target: "tienda-header",
     title: "Tu tienda también vende por ti",
-    body: "Si un paciente entra a tu tienda y compra cualquier producto, la comisión te llega igual que si se lo hubieras prescrito en un protocolo.",
+    body: "Si un paciente entra a tu tienda y compra cualquier producto, la comisión te llega igual que si se lo hubieras recomendado en un protocolo.",
     placement: "bottom",
   },
   {
@@ -89,14 +103,14 @@ export const TOUR_STEPS = [
     path: "/mi-tienda",
     target: "tienda-imagen",
     title: "Pon tu imagen",
-    body: "Una tienda con foto y presentación propia genera mucha más confianza que una vacía. Es lo primero que ve tu paciente.",
+    body: "Una tienda con tu foto y tu presentación genera mucha más confianza que una vacía. Es lo primero que ve tu paciente.",
     placement: "bottom",
   },
   {
     id: "tienda-descripcion",
     path: "/mi-tienda",
     target: "tienda-descripcion",
-    title: "Cuenta quién eres",
+    title: "Cuéntale quién eres",
     body: "Una descripción corta con tu especialidad y tu enfoque alcanza. Es tu carta de presentación.",
     placement: "top",
   },
@@ -130,8 +144,18 @@ export const TOUR_STEPS = [
     id: "wallet-app",
     path: "/wallet",
     target: "wallet-app",
-    title: "Descarga la app",
-    body: "Próximamente los retiros de dinero y las notificaciones van a funcionar solo desde la app. Conviene tenerla instalada desde ahora.",
+    title: "Llévame en tu celular",
+    body: "Pronto los retiros y las notificaciones van a funcionar solo desde la app. Conviene tenerla instalada desde ahora.",
     placement: "top",
+  },
+
+  // ── Despedida ───────────────────────────────────────────────────────────
+  {
+    id: "vita-despedida",
+    path: "/wallet",
+    target: null,
+    title: "Eso es todo, por ahora",
+    body: "Cuando me necesites, estoy en la esquina de la pantalla y en el menú, en “Hablar con Vita”. Pregúntame cómo se usa algo, o cuéntame el caso de un paciente y te ayudo a buscar.",
+    cta: "Listo",
   },
 ];

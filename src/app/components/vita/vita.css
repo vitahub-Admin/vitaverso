@@ -1,0 +1,127 @@
+/* Vita, la lucecita de Vitahub (misma de la app Mi Vitahub y de la tienda).
+   Medidas y tiempos de vitaverse-cliente/components/Vita.js. Sin cara ni alas: es luz.
+   calma celeste · aviso ámbar · fiesta una sola vez. Con "reducir movimiento" solo cambia de color. */
+:root{ --vita-calma:#2BB9B8; --vita-aviso:#F0A23B; --vita-lado:64px; }
+
+
+.vita{
+  display:inline-block;
+  width:var(--vita-lado);
+  height:var(--vita-lado);
+  position:relative;
+  flex:0 0 auto;
+  pointer-events:none;
+  --vita-color:var(--vita-calma);
+}
+.vita--aviso{--vita-color:var(--vita-aviso)}
+
+/* flota (translateY) y respira (scale) viven en capas distintas
+   para que no se peleen por el transform */
+.vita-flota,
+.vita-cuerpo,
+.vita-halo,
+.vita-glow,
+.vita-nucleo,
+.vita-motas{position:absolute;inset:0}
+
+.vita-halo{
+  border-radius:50%;
+  /* respaldo en celeste para navegadores sin color-mix(): queda el estado
+     calma, que es el de siempre */
+  background:radial-gradient(circle at 50% 50%,
+    rgba(43,185,184,.45) 0%, rgba(43,185,184,.14) 50%, transparent 100%);
+  background:radial-gradient(circle at 50% 50%,
+    color-mix(in srgb, var(--vita-color) 45%, transparent) 0%,
+    color-mix(in srgb, var(--vita-color) 14%, transparent) 50%,
+    transparent 100%);
+}
+.vita-glow{
+  width:calc(var(--vita-lado) * .406);   /* r=13 de 32 */
+  height:calc(var(--vita-lado) * .406);
+  inset:auto;
+  top:50%;left:50%;
+  transform:translate(-50%,-50%);
+  border-radius:50%;
+  background:radial-gradient(circle at 50% 50%,
+    #fff 0%, rgba(43,185,184,.95) 35%, transparent 100%);
+  background:radial-gradient(circle at 50% 50%,
+    #fff 0%,
+    color-mix(in srgb, var(--vita-color) 95%, transparent) 35%,
+    transparent 100%);
+}
+.vita-nucleo{
+  width:calc(var(--vita-lado) * .156);   /* r=5 de 32 */
+  height:calc(var(--vita-lado) * .156);
+  inset:auto;
+  top:50%;left:50%;
+  transform:translate(-50%,-50%);
+  border-radius:50%;
+  background:#fff;
+}
+.vita-mota{
+  position:absolute;
+  border-radius:50%;
+  background:var(--vita-color);
+}
+.vita-mota:nth-child(1){
+  top:12%;left:62%;
+  width:calc(var(--vita-lado) * .0625);
+  height:calc(var(--vita-lado) * .0625);
+}
+.vita-mota:nth-child(2){
+  top:70%;left:16%;
+  width:calc(var(--vita-lado) * .0547);
+  height:calc(var(--vita-lado) * .0547);
+  opacity:.7;
+}
+.vita-mota:nth-child(3){
+  top:78%;left:74%;
+  width:calc(var(--vita-lado) * .0469);
+  height:calc(var(--vita-lado) * .0469);
+  background:#fff;
+  opacity:.85;
+}
+
+/* Estado calma */
+.vita-flota{animation:vita-flota 2100ms ease-in-out infinite alternate}
+.vita-cuerpo{animation:vita-respira 1800ms ease-in-out infinite alternate}
+.vita-motas{animation:vita-gira 9000ms linear infinite}
+
+/* Estado aviso */
+.vita--aviso .vita-flota{animation-duration:1100ms}
+.vita--aviso .vita-cuerpo{animation:vita-late 1300ms ease-in-out infinite}
+.vita--aviso .vita-motas{animation-duration:5000ms}
+
+/* Estado fiesta: una sola vez */
+.vita--fiesta .vita-cuerpo{animation:vita-fiesta 1800ms cubic-bezier(.2,.9,.3,1) 1}
+.vita--fiesta .vita-halo{animation:vita-brillo 1800ms ease-out 1}
+.vita--fiesta .vita-motas{animation:vita-gira-fiesta 1800ms cubic-bezier(.2,.8,.2,1) 1}
+
+@keyframes vita-respira{from{transform:scale(1)}to{transform:scale(1.12)}}
+@keyframes vita-flota  {from{transform:translateY(0)}to{transform:translateY(-4px)}}
+@keyframes vita-gira   {from{transform:rotate(0)}to{transform:rotate(360deg)}}
+@keyframes vita-late{
+  0%{transform:scale(1)} 20%{transform:scale(1.22)} 100%{transform:scale(1)}
+}
+@keyframes vita-fiesta{
+  0%{transform:scale(1)} 23%{transform:scale(1.7)}
+  57%{transform:scale(1.25)} 100%{transform:scale(1)}
+}
+@keyframes vita-brillo{
+  0%{opacity:1;transform:scale(1)} 23%{opacity:1;transform:scale(1.6)}
+  100%{opacity:1;transform:scale(1)}
+}
+@keyframes vita-gira-fiesta{from{transform:rotate(0)}to{transform:rotate(540deg)}}
+
+@media (prefers-reduced-motion:reduce){
+  .vita-flota,.vita-cuerpo,.vita-motas,.vita-halo{animation:none !important}
+}
+
+
+/* Switch del buscador: la pastilla se estira un poco al moverse */
+@keyframes vita-pastilla-estira{
+  0%{transform:scaleX(1)} 45%{transform:scaleX(1.28) scaleY(.92)} 100%{transform:scaleX(1)}
+}
+@media (prefers-reduced-motion:reduce){
+  [role="switch"] span{transition:none !important;animation:none !important}
+}

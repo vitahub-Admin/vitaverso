@@ -4,6 +4,9 @@ import { useEfectivo, EfectivoPill, CobroEfectivoModal } from "./EfectivoPorLiqu
 import { useState, useEffect, useRef, useCallback, useMemo, Suspense } from "react";
 import { useSearchParams } from "next/navigation";
 import { useCustomer } from "@/app/context/CustomerContext";
+import { useVitaPro, SALUDO_ARMADOR } from "@/app/context/VitaProContext";
+import VitaSwitch from "@/app/components/vita/VitaSwitch";
+import VitaHilo from "@/app/components/vita/VitaHilo";
 import {
   X, ChevronDown, Package, Search,
   ArrowLeft, ShoppingBag, Trash2, ChevronRight,
@@ -2380,8 +2383,17 @@ function ArmadorCarritosInner() {
 
   // Datos
   const [query, setQuery]           = useState("");
-  const [aiMode, setAiMode]         = useState(false);
+  const [aiMode, setAiMode]         = useState(false); // true = el buscador es el chat con Vita
   const [aiResult, setAiResult]     = useState(null); // { resumen, ingredientes }
+  const vita = useVitaPro();
+  const inputBusqueda = useRef(null);
+
+  // Vita acompaña al profesional en el armador: espera junto al buscador y, con el switch
+  // en "Vita", se posa donde estaba la lupa.
+  useEffect(() => {
+    vita.setAnclaje(aiMode ? "lupa" : "buscador");
+    return () => vita.setAnclaje(null);
+  }, [aiMode]); // eslint-disable-line react-hooks/exhaustive-deps
   const [productos, setProductos]   = useState([]);
   const [loading, setLoading]       = useState(false);
   const [error, setError]           = useState(null);
@@ -2647,6 +2659,7 @@ function ArmadorCarritosInner() {
   const handleSearch = async (e) => {
     e?.preventDefault();
     if (!query.trim()) return;
+    if (aiMode) { vita.enviar(query); setQuery(""); return; }
     setLoading(true); setError(null); setActiveTabKey(null); setAiResult(null);
     try {
       if (aiMode) {
@@ -2835,6 +2848,17 @@ function ArmadorCarritosInner() {
     agregarAlProtocolo(product, variant, { amount: 1, unit, momentos: [], acompanamiento: "", nota: "" });
   }, [agregarAlProtocolo, consigna.enConsultorio]);
 
+  // Lo que Vita puede hacer en esta pantalla (se lee al momento, por eso se asigna en cada render)
+  vita.accionesRef.current = {
+    agregar: agregarRapido,
+    enProtocolo: (item) => (item.variants || []).some(v => carrito.some(c => c.variant_id === v.variant_id)),
+    verLista: (items) => {
+      setFilterMinComm(0); setActiveTabKey(null); setAiResult(null);
+      setProductos(items); setCollLabel("Opciones de Vita"); setView("collection");
+    },
+    activarVita: () => { setAiMode(true); setTimeout(() => inputBusqueda.current?.focus(), 50); },
+  };
+
   const quitarDelProtocolo  = useCallback(vid => setCarrito(p => p.filter(c => c.variant_id !== vid)), []);
   const limpiarProtocolo    = useCallback(() => setCarrito([]), []);
   const actualizarDosage    = useCallback((vid, dosage) => {
@@ -2950,46 +2974,53 @@ function ArmadorCarritosInner() {
           </div>
           {/* Fila 2: búsqueda */}
           <div className="px-5 sm:px-6 pb-3 space-y-2">
-            {/* Switch modo */}
-            <div data-tour="buscador-ia" className="flex items-center gap-1 bg-[#F0F5F8] rounded-lg p-0.5 w-fit">
-              <button type="button" onClick={() => setAiMode(false)}
-                className={`px-3 py-1 rounded-md text-xs font-semibold transition-all ${!aiMode ? "bg-white text-[#1b3f7a] shadow-sm" : "text-[#8AAAB8] hover:text-[#5B7A8C]"}`}>
-                Normal
-              </button>
-              <button type="button" onClick={() => setAiMode(true)}
-                className={`flex items-center gap-1 px-3 py-1 rounded-md text-xs font-semibold transition-all ${aiMode ? "bg-[#1b3f7a] text-white shadow-sm" : "text-[#8AAAB8] hover:text-[#5B7A8C]"}`}>
-                <span>🔬</span> IA
-              </button>
+            {/* Switch: buscar normal o hablar con Vita (la lucecita espera a un lado) */}
+            <div className="flex items-center gap-1">
+              <VitaSwitch data-tour="buscador-ia" vita={aiMode} onChange={setAiMode} />
+              {!aiMode && <span data-vita-anchor="buscador" className="w-9 h-9 inline-block shrink-0" aria-hidden="true" />}
             </div>
 
             <form onSubmit={handleSearch} data-tour="buscador" className="flex gap-2">
               <div className="relative flex-1">
-                <Search size={14} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-[#B0C8D4]" />
-                <input type="text"
+                {aiMode
+                  ? <span data-vita-anchor="lupa" className="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5" aria-hidden="true" />
+                  : <Search size={14} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-[#B0C8D4]" />}
+                <input type="text" ref={inputBusqueda}
                   placeholder={aiMode
-                    ? "Describe el objetivo o síntoma del paciente…"
+                    ? "Cuéntale el caso a Vita…"
                     : "Buscar por producto, componente o marca…"}
                   value={query} onChange={e => setQuery(e.target.value)}
                   className="w-full bg-[#F7F9FB] border border-[#D0E4EC] rounded-lg pl-10 pr-4 py-2 text-sm text-[#1b3f7a] placeholder:text-[#B0C8D4] focus:outline-none focus:border-[#2BB9B8] focus:bg-white transition-colors" />
               </div>
-              <button type="submit" disabled={loading || !query.trim()}
+              <button type="submit" disabled={(aiMode ? vita.enviando : loading) || !query.trim()}
                 className={`px-4 py-2 rounded-lg text-sm font-semibold disabled:opacity-30 transition-colors shrink-0 ${aiMode ? "bg-[#2BB9B8] text-[#0D2133] hover:bg-[#26A3A2]" : "bg-[#1b3f7a] text-white hover:bg-[#162d60]"}`}>
-                {aiMode ? "Analizar" : "Buscar"}
+                {aiMode ? "Enviar" : "Buscar"}
               </button>
             </form>
 
-            {/* Banner resultado IA */}
-            {aiResult && (
-              <div className="bg-[#F4FAFB] border border-[#C2DFE8] rounded-lg px-3.5 py-2.5">
-                <p className="text-[10px] font-extrabold uppercase tracking-widest text-[#1F8383] mb-1">Análisis clínico</p>
-                <p className="text-xs text-[#1b3f7a] leading-snug mb-2">{aiResult.resumen}</p>
-                <div className="flex flex-wrap gap-1.5">
-                  {aiResult.ingredientes.map(i => (
-                    <span key={i.nombre} className="inline-flex items-center gap-1 bg-white border border-[#C2DFE8] rounded-full px-2.5 py-0.5 text-[11px] text-[#1b3f7a]">
-                      <span className="font-semibold">{i.nombre}</span>
-                      <span className="text-[#8AAAB8]">— {i.razon}</span>
-                    </span>
-                  ))}
+            {/* Conversación con Vita */}
+            {aiMode && (
+              <div className="bg-white border border-[#B5E7E6] rounded-xl">
+                <div className="flex items-center justify-between px-3.5 pt-2.5">
+                  <p className="text-[10px] font-extrabold uppercase tracking-widest text-[#1F8383]">Vita</p>
+                  {vita.mensajes.length > 0 && (
+                    <button type="button" onClick={vita.reiniciar} className="text-[11px] font-semibold text-[#8AAAB8] hover:text-[#5B7A8C]">
+                      Nueva conversación
+                    </button>
+                  )}
+                </div>
+                <div className="max-h-[38vh] overflow-y-auto px-3.5 pb-3 pt-2">
+                  <VitaHilo saludo={SALUDO_ARMADOR} />
+                  {!vita.mensajes.length && (
+                    <div className="flex flex-wrap gap-1.5 mt-2.5">
+                      {["Mujer de 45 con fatiga y caída de cabello", "Opciones de magnesio", "Deportista que busca recuperación"].map(sug => (
+                        <button key={sug} type="button" onClick={() => vita.enviar(sug)}
+                          className="px-3 py-1.5 rounded-full text-[11px] font-semibold border border-[#D0E4EC] text-[#1b3f7a] bg-white hover:border-[#2BB9B8] hover:bg-[#EAF8F8] transition-colors">
+                          {sug}
+                        </button>
+                      ))}
+                    </div>
+                  )}
                 </div>
               </div>
             )}

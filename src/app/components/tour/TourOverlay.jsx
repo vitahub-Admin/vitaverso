@@ -11,12 +11,15 @@
  *    es `fixed`, así que el scroll interno de <main> no lo descoloca.
  *  · El listener de scroll va en fase de captura porque quien scrollea es
  *    <main>, no window: sin `true` no nos enteraríamos.
+ *  · Quien habla es Vita: su luz acompaña la tarjeta. Un paso sin target es una pantalla
+ *    centrada (presentación / despedida).
  *  · Si el target no aparece tras ~2s, avanzamos. Un paso que apunta a un
  *    elemento que ya no existe no debe dejar al usuario encerrado.
  */
 
 import { useEffect, useRef, useState } from "react";
 import { X } from "lucide-react";
+import VitaLuz from "../vita/VitaLuz";
 
 const FIND_INTERVAL = 100;
 const FIND_TRIES    = 20;   // ~2s
@@ -53,6 +56,7 @@ export default function TourOverlay({ step, index, total, isLast, onNext, onPrev
     let cancelled = false;
     let tries = 0;
     setRect(null);
+    if (!step.target) return; // pantalla centrada: no hay nada que buscar
 
     const tick = () => {
       if (cancelled) return;
@@ -81,6 +85,7 @@ export default function TourOverlay({ step, index, total, isLast, onNext, onPrev
   // está. No existe un evento para eso, así que re-medimos periódicamente y
   // solo actualizamos si la posición cambió de verdad.
   useEffect(() => {
+    if (!step.target) return;
     const update = () => {
       const el = document.querySelector(`[data-tour="${step.target}"]`);
       if (!el) return;
@@ -111,6 +116,32 @@ export default function TourOverlay({ step, index, total, isLast, onNext, onPrev
     return () => window.removeEventListener("keydown", onKey);
   }, [onSkip]);
 
+  // ── Pantalla centrada (presentación y despedida) ──────────────────────────
+  if (!step.target) {
+    return (
+      <div className="fixed inset-0 z-[9999] flex items-center justify-center p-4"
+        style={{ background: "rgba(13,33,51,0.72)" }}>
+        <div className="relative bg-white rounded-2xl border border-[#D0E4EC] shadow-2xl w-full max-w-[400px] px-7 pt-6 pb-6 text-center">
+          <div className="flex justify-center mb-1"><VitaLuz lado={104} /></div>
+          <h3 className="text-lg font-bold text-[#0D2133] leading-snug">{step.title}</h3>
+          <p className="text-sm text-[#5B7A8C] leading-relaxed mt-2">{step.body}</p>
+          <div className="flex items-center justify-center gap-3 mt-6">
+            {!isLast && (
+              <button onClick={onSkip}
+                className="px-4 py-2.5 rounded-lg text-xs font-bold text-[#5B7A8C] border border-[#D0E4EC] hover:bg-[#F7F9FB] transition-all">
+                Ahora no
+              </button>
+            )}
+            <button onClick={onNext}
+              className="px-5 py-2.5 rounded-lg text-xs font-bold bg-[#1b3f7a] text-white hover:bg-[#162d60] transition-all active:scale-[0.98]">
+              {step.cta || (isLast ? "Terminar" : "Siguiente")}
+            </button>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
   if (!rect) return null;
 
   // ── Posición de la tarjeta ────────────────────────────────────────────────
@@ -122,7 +153,7 @@ export default function TourOverlay({ step, index, total, isLast, onNext, onPrev
     // translate(-100%): con un elemento alto la tarjeta terminaba en
     // coordenadas negativas, fuera de pantalla y sin forma de continuar.
     const clampX = (x) => Math.max(12, Math.min(x, window.innerWidth  - CARD_W - 12));
-    const clampY = (y) => Math.max(12, Math.min(y, window.innerHeight - cardH  - 12));
+    const clampY = (y) => Math.max(40, Math.min(y, window.innerHeight - cardH  - 12));
     const centerX = rect.left + rect.width / 2 - CARD_W / 2;
 
     let place = step.placement || "bottom";
@@ -165,9 +196,11 @@ export default function TourOverlay({ step, index, total, isLast, onNext, onPrev
         className="absolute bg-white rounded-2xl border border-[#D0E4EC] shadow-2xl p-5 transition-all duration-300 ease-out"
         style={cardStyle}
       >
+        {/* Vita acompaña a la tarjeta: se mueve con ella de un paso al siguiente */}
+        <span className="absolute -top-8 -left-3 sm:-left-6 pointer-events-none"><VitaLuz lado={64} /></span>
         <div className="flex items-start justify-between gap-3 mb-2">
           <span className="text-[10px] font-extrabold uppercase tracking-widest text-[#1F8383]">
-            Paso {index + 1} de {total}
+            Vita · Paso {index} de {total - 2}
           </span>
           <button onClick={onSkip} aria-label="Salir del tour"
             className="text-[#B0C8D4] hover:text-[#5B7A8C] transition-colors -mt-1 -mr-1">
@@ -181,7 +214,7 @@ export default function TourOverlay({ step, index, total, isLast, onNext, onPrev
         {/* Progreso */}
         <div className="h-1 bg-[#EEF3F7] rounded-full mt-4 mb-3.5">
           <div className="h-full bg-[#2BB9B8] rounded-full transition-all duration-300"
-            style={{ width: `${((index + 1) / total) * 100}%` }} />
+            style={{ width: `${(index / (total - 2)) * 100}%` }} />
         </div>
 
         <div className="flex items-center gap-2">

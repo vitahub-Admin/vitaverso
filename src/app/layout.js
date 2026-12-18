@@ -12,6 +12,7 @@ import { useSearchParams, useRouter, usePathname } from "next/navigation";
 import { CustomerProvider } from "./context/CustomerContext.jsx";
 import { SidebarProvider } from "./context/SidebarContext.jsx";
 import { TourProvider } from "./context/TourContext.jsx";
+import { VitaProProvider } from "./context/VitaProContext.jsx";
 
 const lato = Lato({
   subsets: ["latin"],
@@ -320,15 +321,17 @@ function PublicOrAuthShell({ children }) {
       <CustomerProvider>
         <SidebarProvider>
           <TourProvider>
-            <div className="flex flex-col h-screen">
-              <Header />
-              <div className="flex flex-1 overflow-hidden">
-                <Sidebar />
-                <main className="flex-1 bg-white overflow-y-auto">
-                  {children}
-                </main>
+            <VitaProProvider>
+              <div className="flex flex-col h-screen">
+                <Header />
+                <div className="flex flex-1 overflow-hidden">
+                  <Sidebar />
+                  <main className="flex-1 bg-white overflow-y-auto">
+                    {children}
+                  </main>
+                </div>
               </div>
-            </div>
+            </VitaProProvider>
           </TourProvider>
         </SidebarProvider>
       </CustomerProvider>
