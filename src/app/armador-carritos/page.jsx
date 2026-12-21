@@ -2857,6 +2857,7 @@ function ArmadorCarritosInner() {
     verLista: (items) => {
       setFilterMinComm(0); setActiveTabKey(null); setAiResult(null);
       setProductos(items); setCollLabel("Opciones de Vita"); setView("collection");
+      setAiMode(false); setQuery(""); // se cierra el chat para dejar ver la lista
     },
     activarVita: () => { setAiMode(true); setTimeout(() => inputBusqueda.current?.focus(), 50); },
   };
