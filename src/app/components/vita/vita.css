@@ -78,8 +78,10 @@
   top:78%;left:74%;
   width:calc(var(--vita-lado) * .0469);
   height:calc(var(--vita-lado) * .0469);
-  background:#fff;
-  opacity:.85;
+  /* En la app esta mota es blanca; en Pro el fondo casi siempre es blanco y se perdía
+     (se veían solo dos). Aquí va en el color de Vita, un poco más clara. */
+  background:var(--vita-color);
+  opacity:.5;
 }
 
 /* Estado calma */
