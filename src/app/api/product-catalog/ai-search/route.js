@@ -18,6 +18,7 @@ import Anthropic        from "@anthropic-ai/sdk";
 import { createClient } from "@supabase/supabase-js";
 import { resolveCustomerId } from "@/lib/customerAppAuth";
 import { buscarItemsPorIngredientes } from "@/lib/catalogoPro";
+import { registrarUsoIA } from "@/lib/usoIA";
 
 const anthropic = new Anthropic({ apiKey: process.env.ANTHROPIC_API_KEY });
 
@@ -79,6 +80,7 @@ export async function POST(req) {
       messages:   [{ role: "user", content: query.trim() }],
     });
 
+    registrarUsoIA("ai_search", msg);
     let parsed;
     try {
       const text = msg.content[0]?.text ?? "";

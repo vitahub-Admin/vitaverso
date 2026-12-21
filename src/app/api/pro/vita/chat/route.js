@@ -1,9 +1,10 @@
 // POST /api/pro/vita/chat — Vita para profesionales (ver src/lib/vitaPro.js).
-// Body: { pregunta, historial?, pagina?, nombre? }
+// Body: { pregunta, historial?, pagina?, nombre?, saludar?, etiqueta? }  (saludar: primera respuesta del día, lo decide el cliente)
 // Responde: { ok, respuesta, acciones: string[], items: [producto del catálogo] }
 import { NextResponse } from "next/server";
 import { resolveCustomerId } from "@/lib/customerAppAuth";
 import { responderVitaPro, permitirMensaje, MAX_PREGUNTA } from "@/lib/vitaPro";
+import { limpiarEtiqueta } from "@/lib/usoIA";
 
 export const maxDuration = 60;
 
@@ -30,6 +31,8 @@ export async function POST(req) {
     nombre: body?.nombre,
     pagina: body?.pagina,
     pregunta,
+    saludar: body?.saludar === true,
+    etiqueta: limpiarEtiqueta(body?.etiqueta),
     historial: Array.isArray(body?.historial) ? body.historial : [],
   });
   return NextResponse.json({ ok: true, ...r });

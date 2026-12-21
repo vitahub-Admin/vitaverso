@@ -6,6 +6,7 @@
 // Solo arma la búsqueda: no responde, no recomienda ni receta. Los productos del profesional
 // del paciente suben en los resultados. Límite diario por cliente (o por IP sin cuenta).
 import Anthropic from "@anthropic-ai/sdk";
+import { registrarUsoIA } from "@/lib/usoIA";
 import { jsonSchemaOutputFormat } from "@anthropic-ai/sdk/helpers/json-schema";
 import { buscarPorTerminos, categorias, recomendadosDelProfesional } from "@/lib/customerStore";
 import { supabase } from "@/lib/customerSupplements";
@@ -110,6 +111,7 @@ export async function buscarConIA({ q, user = null, ip = "sin-ip", limite = 24 }
         system: instrucciones(cats.map((c) => c.nombre).join(", ") || "ninguna", marcas.join(", ") || "ninguna"),
         messages: [{ role: "user", content: texto }],
       });
+      registrarUsoIA("tienda_ia", respuesta, { cliente: user?.id });
       // Rechazo o respuesta cortada: no hay interpretación
       ia = respuesta.stop_reason === "end_turn" ? respuesta.parsed_output : null;
       if (cache.size > 2000) cache.clear();

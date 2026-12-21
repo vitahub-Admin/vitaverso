@@ -541,10 +541,9 @@ export default function WalletPage() {
               y que nadie los retire por ti.
             </p>
             <p className="text-sm text-gray-800 font-semibold mt-3 mb-1">
-              A partir del <span className="text-[#1b3f7a]">28 de julio</span> los retiros a tu cuenta bancaria
-              se solicitan desde la aplicación.
+              Con la app también puedes pedir tus retiros y recibir un aviso cuando te llegue una comisión.
             </p>
-            <p className="text-sm text-gray-500 mt-1 mb-5">¡Es muy fácil! Descargala desde tu tienda:</p>
+            <p className="text-sm text-gray-500 mt-1 mb-5">Es muy fácil, descárgala desde tu tienda:</p>
             <div className="flex flex-col gap-2">
               <a href="https://play.google.com/store/apps/details?id=mx.vitahub.afiliados&syclid=d9188r1e4rqs73btcu40"
                 target="_blank" rel="noopener noreferrer"

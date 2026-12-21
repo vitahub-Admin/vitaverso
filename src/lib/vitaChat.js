@@ -13,6 +13,7 @@
 // igual que el buscador (src/lib/customerStoreIA.js). Interruptor: VITA_CHAT_APAGADO=1.
 import Anthropic from "@anthropic-ai/sdk";
 import { jsonSchemaOutputFormat } from "@anthropic-ai/sdk/helpers/json-schema";
+import { registrarUsoIA } from "@/lib/usoIA";
 import { supabase, shopifyAdmin, buildStack, mxDate } from "@/lib/customerSupplements";
 import { seguimiento, marcas, computeStreak } from "@/lib/tomasCliente";
 import { slotsDe, momentoDe, NOMBRE_MOMENTO } from "@/lib/tomas";
@@ -398,6 +399,7 @@ export async function responderVita({ user, pregunta, historial = [], foto = nul
         ],
         messages: mensajes,
       });
+      registrarUsoIA("vita_app", respuesta, { cliente: user?.id });
       if (respuesta.stop_reason !== "tool_use") break;
       mensajes.push({ role: "assistant", content: respuesta.content });
       const resultados = [];

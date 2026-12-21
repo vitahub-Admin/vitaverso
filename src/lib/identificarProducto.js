@@ -6,6 +6,7 @@
 // el producto exacto si lo vendemos y, si no, parecidos por ingrediente. Los productos se
 // devuelven en el formato del buscador de la app (src/lib/productosApp.js), con modo de uso.
 import Anthropic from "@anthropic-ai/sdk";
+import { registrarUsoIA } from "@/lib/usoIA";
 import { jsonSchemaOutputFormat } from "@anthropic-ai/sdk/helpers/json-schema";
 import { buscarPorTerminos } from "@/lib/customerStore";
 import { productosParaApp } from "@/lib/productosApp";
@@ -88,6 +89,7 @@ export async function identificarProducto(foto) {
       system: [{ type: "text", text: INSTRUCCIONES, cache_control: { type: "ephemeral" } }],
       messages: mensajes,
     });
+    registrarUsoIA("identificar_producto", respuesta);
     if (respuesta.stop_reason !== "tool_use") break;
     mensajes.push({ role: "assistant", content: respuesta.content });
     const resultados = [];
