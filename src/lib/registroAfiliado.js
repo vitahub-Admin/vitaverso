@@ -24,6 +24,7 @@ import crypto from "crypto";
 import { Resend } from "resend";
 import { supabase } from "@/lib/customerSupplements";
 import { signCustomerToken } from "@/lib/customerAppAuth";
+import { anotarIntento, anotarIds } from "@/lib/hojaAfiliados";
 import {
   normalizeEmail, isValidEmail, generateCode, hashCode, safeEqual,
   CODE_TTL_MIN, MAX_ATTEMPTS, RESEND_COOLDOWN_SEC, MAX_CODES_PER_EMAIL_HOUR, MAX_CODES_PER_IP_HOUR,
@@ -533,4 +534,105 @@ export async function marcarCompletado(emailCrudo) {
   if (esDemo(email)) return;
   const reg = isValidEmail(email) ? await registroReciente(email) : null;
   if (reg?.paso === "cuenta_creada") await guardarRegistro(reg.id, { paso: "completado", completado_at: new Date().toISOString() });
+}
+
+// ── Alta desde el formulario de la tienda ────────────────────────────────────
+//
+// La tienda sigue con cuentas clásicas, así que la cuenta de Shopify la crea su formulario nativo
+// (es el único camino que deja poner contraseña). Lo que cambia es el orden: antes el navegador
+// avisaba a n8n y mandaba el formulario pasara lo que pasara, así que si ese aviso se perdía
+// —red de la persona, extensión, un segundo envío que cortaba el pedido en vuelo— quedaba una
+// cuenta con la etiqueta `especialista` y nada más. Ahora:
+//
+//   1. `anotarIntentoDeTienda`: el navegador manda los datos ACÁ y espera. Se validan, se anotan en
+//      `registro_afiliados` y en la hoja. Si esto falla, el formulario NO se manda a Shopify: la
+//      persona ve el error y reintenta, en vez de quedar con una cuenta huérfana.
+//   2. Shopify crea la cuenta y dispara el webhook `customers/create`.
+//   3. `completarAltaDeTienda`: con el cliente ya creado, se hacen el metafield, la colección y la
+//      fila en `affiliates`. Corre en el servidor, así que el navegador ya no puede romperlo, y
+//      Shopify reintenta el webhook durante dos días si algo sale mal.
+
+/** Paso 1: valida y deja el intento anotado. El navegador espera esta respuesta antes de ir a Shopify. */
+export async function anotarIntentoDeTienda(body, ip) {
+  const v = validarDatos(body);
+  if (v.bot) return { status: 200, json: { ok: true } }; // al bot se le dice que salió bien y no se anota nada
+  if (v.errores) return { status: 400, json: { ok: false, errores: v.errores, error: "Revisa los campos marcados" } };
+  const d = v.datos;
+
+  // Demostración: el formulario se validó de verdad, pero no se anota nada (ni Supabase, ni la hoja).
+  // Sirve para probar la ruta sin ensuciar la bitácora. Ojo: Shopify SÍ crearía la cuenta después,
+  // así que para una prueba de punta a punta hay que cortar antes de que el formulario se envíe.
+  if (esDemo(d.email)) return { status: 200, json: { ok: true, demo: true } };
+
+  const existente = await afiliadoExistente(d.email, d.cedula);
+  if (existente) {
+    return {
+      status: 409,
+      json: {
+        ok: false,
+        yaExiste: true,
+        campo: existente.campo,
+        error: existente.campo === "email"
+          ? existente.activo
+            ? "Ya tienes una cuenta con este correo. Entra con tu correo y tu contraseña."
+            : "Ese correo ya estuvo registrado. Escríbenos a soporte para reactivar tu cuenta."
+          : "Esa cédula ya está registrada. Si es tu cuenta, entra con tu correo y tu contraseña.",
+      },
+    };
+  }
+
+  const haceUnaHora = new Date(Date.now() - 3600 * 1000).toISOString();
+  if (ip) {
+    const { count } = await supabase.from("registro_afiliados").select("id", { count: "exact", head: true }).eq("ip", ip).gte("created_at", haceUnaHora);
+    if ((count ?? 0) >= 10) return { status: 429, json: { ok: false, error: "Demasiados intentos desde esta conexión. Intenta de nuevo más tarde." } };
+  }
+
+  // De dónde vino el alta va dentro de `datos` (la tabla no tiene columna propia para eso).
+  const datos = { ...d, origen: "tienda" };
+
+  // El correo todavía no está verificado: lo verifica Shopify al crear la cuenta con contraseña.
+  let reg = await registroReciente(d.email);
+  if (reg) reg = await guardarRegistro(reg.id, { datos, source_ref: d.sourceRef || null, paso: "datos" });
+  else {
+    const { data, error } = await supabase
+      .from("registro_afiliados")
+      .insert({ email: d.email, datos, source_ref: d.sourceRef || null, ip, paso: "datos" })
+      .select()
+      .single();
+    if (error) throw new Error(`registro_afiliados: ${error.message}`);
+    reg = data;
+  }
+
+  // La hoja es bitácora, no fuente de verdad: si falla, el alta sigue y queda anotado el motivo.
+  const hoja = await anotarIntento(d);
+  if (!hoja.ok) await guardarRegistro(reg.id, { ultimo_error: `hoja: ${hoja.error}`.slice(0, 500) }).catch(() => {});
+
+  return { status: 200, json: { ok: true, registro: reg.id, hoja: hoja.ok } };
+}
+
+/**
+ * Paso 3: Shopify ya creó la cuenta. Completa metafield, colección y fila en `affiliates`.
+ * Devuelve { ok } o { ok: false, error }; el webhook contesta 500 si no salió, para que Shopify reintente.
+ */
+export async function completarAltaDeTienda(emailCrudo, clienteId) {
+  const email = normalizeEmail(emailCrudo);
+  if (!isValidEmail(email) || !clienteId) return { ok: false, error: "faltan el correo o el id del cliente" };
+
+  const reg = await registroReciente(email);
+  if (!reg) return { ok: false, sinRegistro: true, error: "no hay intento anotado para ese correo" };
+  if (reg.paso === "cuenta_creada") return { ok: true, yaEstaba: true, registro: reg };
+
+  const conCliente = reg.shopify_customer_id
+    ? reg
+    : await guardarRegistro(reg.id, { shopify_customer_id: clienteId });
+
+  const hecho = await crearCuenta(conCliente);
+  if (!hecho.ok) return { ok: false, error: hecho.error };
+
+  const ids = await anotarIds(email, {
+    clienteId: hecho.registro?.shopify_customer_id ?? clienteId,
+    coleccionId: hecho.registro?.shopify_collection_id,
+  });
+
+  return { ok: true, clienteId: hecho.clienteId, registro: hecho.registro, hoja: ids.ok };
 }
