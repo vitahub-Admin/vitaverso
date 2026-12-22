@@ -235,7 +235,7 @@ async function handleBookingPayment(payload) {
       const earning = Number((servicePrice * (1 - commissionRate)).toFixed(2));
 
       if (earning > 0) {
-        await supabase.from("point_transactions_live").insert([{
+        const { error: errGanancia } = await supabase.from("point_transactions_live").insert([{
           customer_id: Number(affiliate.shopify_customer_id),
           points: earning,
           direction: "IN",
@@ -254,6 +254,9 @@ async function handleBookingPayment(payload) {
             commission_rate: commissionRate,
           },
         }]);
+        if (errGanancia) {
+          console.error(`[booking] no se pudo acreditar la cita ${appointmentId}:`, errGanancia.message);
+        }
       }
     }
   }
