@@ -47,6 +47,9 @@ export const PROFESIONES = [
   "Médico", "Nutricionista", "Dietista", "Fisioterapeuta", "Quiropráctico", "Entrenador Personal",
   "Preparador Físico", "Instructor de Gimnasio", "Coach Deportivo", "Health Coach", "Wellness Coach",
   "Life Coach", "Influencer/Blogger de salud", "Dueño de Gimnasio", "Asesor de Suplementos", "Otro",
+  // El formulario de la tienda manda este valor corto en vez de "Influencer/Blogger de salud".
+  // Se acepta tal cual y profesionParaGuardar() deja las dos formas guardadas igual.
+  "Influencer/Blogger",
 ];
 
 const limpiar = (v, max = 120) => String(v ?? "").trim().replace(/\s+/g, " ").slice(0, max);
