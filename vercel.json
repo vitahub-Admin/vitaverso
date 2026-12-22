@@ -23,6 +23,10 @@
     {
       "path": "/api/crons/vambe-estado",
       "schedule": "40 * * * *"
+    },
+    {
+      "path": "/api/crons/registros-pendientes",
+      "schedule": "*/5 * * * *"
     }
   ]
 }

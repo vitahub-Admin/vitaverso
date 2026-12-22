@@ -1,18 +1,26 @@
-// POST /api/registro-tienda  { ...formulario }
+// POST /api/registro-tienda
 //
-// El primer paso del alta de profesionales desde la tienda (vitahub.mx/pages/registro-afiliados).
-// El formulario manda acá los datos y ESPERA la respuesta: solo si sale 200 se envía a Shopify,
-// que es quien crea la cuenta con contraseña. Si acá falla, la persona ve el error y reintenta;
-// antes se creaba igual una cuenta con la etiqueta `especialista` y sin datos.
+//   (sin accion)           { ...formulario }   guarda el intento ANTES de que Shopify cree la cuenta
+//   { accion: "completar", email }              termina el alta de quien ya tiene su cuenta creada
 //
-// Lo que sigue (metafield, colección y fila en `affiliates`) lo hace el webhook
-// /api/webhooks/shopify-cliente cuando Shopify avisa que creó la cuenta.
+// El alta de profesionales desde la tienda (vitahub.mx/pages/registro-afiliados). El formulario
+// manda acá los datos y ESPERA la respuesta: solo si sale 200 se envía a Shopify, que es quien crea
+// la cuenta con contraseña. Si acá falla, la persona ve el error y reintenta; antes se creaba igual
+// una cuenta con la etiqueta `especialista` y sin datos.
+//
+// Lo que sigue (metafield, colección y fila en `affiliates`) se termina por tres caminos, y los tres
+// son seguros de repetir porque cada paso se saltea si ya está hecho:
+//   · "completar", que dispara la página del paso 2 apenas la persona llega: es el más rápido.
+//   · el webhook /api/webhooks/shopify-cliente, si está dado de alta en Shopify.
+//   · el repaso /api/crons/registros-pendientes cada 5 min, que levanta lo que se haya caído.
+// "completar" no recibe ningún id: el cliente se busca en Shopify por correo y se le revisa la
+// etiqueta, así que da igual quién llame a esta ruta.
 //
 // Pública a propósito: la usa quien todavía no tiene cuenta. Se protege con la validación del
 // formulario, el límite por IP, el chequeo de duplicados y el campo trampa para bots.
 // Todo el trabajo vive en src/lib/registroAfiliado.js.
 import { NextResponse } from "next/server";
-import { registroAbierto, anotarIntentoDeTienda } from "@/lib/registroAfiliado";
+import { registroAbierto, anotarIntentoDeTienda, completarBuscandoEnShopify } from "@/lib/registroAfiliado";
 
 export const runtime = "nodejs";
 export const maxDuration = 30; // validar + Supabase + la hoja de Google
@@ -37,6 +45,17 @@ export async function POST(req) {
 
   try {
     const body = await req.json();
+
+    if (body?.accion === "completar") {
+      const r = await completarBuscandoEnShopify(body.email, body.clienteId);
+      // Siempre 200: la página del paso 2 no tiene nada que hacer con el error, y si quedó algo
+      // pendiente lo levanta el repaso automático. Se contesta qué pasó solo para poder mirarlo.
+      return NextResponse.json(
+        { ok: !!r.ok, esperando: !!r.esperando, yaEstaba: !!r.yaEstaba },
+        { status: 200, headers: CORS }
+      );
+    }
+
     const ip = req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || null;
     const r = await anotarIntentoDeTienda(body, ip);
     return NextResponse.json(r.json, { status: r.status, headers: CORS });

@@ -131,6 +131,25 @@ async function buscarCliente(email) {
   return (r.customers || []).find((c) => normalizeEmail(c.email) === email) || null;
 }
 
+/**
+ * El cliente por su id, pidiéndoselo derecho a Shopify. A diferencia del buscador por correo,
+ * esto no pasa por el índice, así que ve una cuenta recién creada: el buscador tarda minutos.
+ * Devuelve null si no existe o si el correo no es el que decimos (así un id de afuera no sirve
+ * para tocar la cuenta de otro).
+ */
+async function clientePorId(id, email) {
+  const limpio = String(id ?? "").replace(/\D/g, "");
+  if (!limpio) return null;
+  try {
+    const r = await shopify(`customers/${limpio}.json?fields=id,email,tags`);
+    const c = r.customer;
+    return c && normalizeEmail(c.email) === email ? c : null;
+  } catch (e) {
+    if (e.status === 404) return null;
+    throw e;
+  }
+}
+
 /** Cliente de Shopify de ese correo: el que ya existe (por ejemplo, alguien que ya compró) o uno nuevo. */
 async function clienteShopify(d) {
   const existente = await buscarCliente(d.email);
@@ -608,6 +627,56 @@ export async function anotarIntentoDeTienda(body, ip) {
   if (!hoja.ok) await guardarRegistro(reg.id, { ultimo_error: `hoja: ${hoja.error}`.slice(0, 500) }).catch(() => {});
 
   return { status: 200, json: { ok: true, registro: reg.id, hoja: hoja.ok } };
+}
+
+/**
+ * Paso 3 sin que nadie avise: busca el cliente en Shopify por correo y, si ya existe con la
+ * etiqueta, completa el alta. Es la red de seguridad del repaso automático y lo que usa la
+ * página del paso 2, que no puede decirnos un id en el que confiemos.
+ *
+ * Devuelve { ok } si quedó completa, { esperando: true } si Shopify todavía no tiene la cuenta
+ * (la persona abandonó en el formulario, o el correo ya existía y Shopify la rechazó).
+ */
+export async function completarBuscandoEnShopify(emailCrudo, clienteIdCrudo) {
+  const email = normalizeEmail(emailCrudo);
+  if (!isValidEmail(email)) return { ok: false, error: "correo inválido" };
+
+  const reg = await registroReciente(email);
+  if (!reg) return { ok: false, sinRegistro: true, error: "no hay intento anotado para ese correo" };
+  if (reg.paso === "cuenta_creada") return { ok: true, yaEstaba: true, registro: reg };
+
+  // La cuenta la crea Shopify, así que es Shopify quien dice si existe y si tiene la etiqueta.
+  // Un id de afuera solo sirve para preguntar por él: clientePorId no lo devuelve si el correo
+  // no coincide con el del intento. Sin id se busca por correo, que tarda unos minutos en ver
+  // una cuenta recién creada; por eso el repaso reintenta.
+  let cliente = null;
+  if (reg.shopify_customer_id) cliente = { id: reg.shopify_customer_id, tags: "especialista" };
+  else if (clienteIdCrudo) cliente = await clientePorId(clienteIdCrudo, email);
+  if (!cliente) cliente = await buscarCliente(email);
+  if (!cliente) return { esperando: true, registro: reg };
+
+  const etiquetas = String(cliente.tags || "").split(",").map((t) => t.trim().toLowerCase());
+  if (!etiquetas.includes("especialista")) return { esperando: true, sinEtiqueta: true, registro: reg };
+
+  return completarAltaDeTienda(email, cliente.id);
+}
+
+/**
+ * Los intentos que quedaron sin completar. `minutos` es cuánto hay que esperar antes de mirar uno,
+ * para no pisarse con el webhook ni con la persona que todavía está llenando el formulario.
+ */
+export async function registrosPendientes({ minutos = 2, limite = 50 } = {}) {
+  const corte = new Date(Date.now() - minutos * 60 * 1000).toISOString();
+  const { data, error } = await supabase
+    .from("registro_afiliados")
+    .select("id, email, paso, created_at, intentos_cuenta, ultimo_error")
+    .neq("paso", "completado")
+    .neq("paso", "cuenta_creada")
+    .lte("created_at", corte)
+    .order("created_at", { ascending: true })
+    .limit(limite);
+  if (error) throw new Error(`registro_afiliados: ${error.message}`);
+  return data || [];
 }
 
 /**
