@@ -1,7 +1,7 @@
 "use client";
 import { useState, useEffect, useRef } from "react";
 import { useCustomer } from "../context/CustomerContext";
-import { ShoppingCart, RotateCcw, Wallet, Bell, ChevronRight, TrendingUp, ArrowUpRight, Smartphone } from "lucide-react";
+import { ShoppingCart, RotateCcw, Wallet, Bell, ChevronRight, TrendingUp, ArrowUpRight, Smartphone, CalendarCheck } from "lucide-react";
 import Link from "next/link";
 import Cookies from "js-cookie";
 import RutaProgreso from "../components/RutaProgreso";
@@ -29,6 +29,7 @@ function fmtRelative(iso) {
 
 function notifIcon(data) {
   const type = data?.type || "";
+  if (type.startsWith("booking")) return { icon: CalendarCheck, color: "text-[#1F8383]", bg: "bg-[#E6F4F8]" };
   if (type.includes("recompra")) return { icon: RotateCcw, color: "text-purple-500", bg: "bg-purple-50" };
   if (type.includes("commission") || type.includes("earning")) return { icon: ShoppingCart, color: "text-[#1F8383]", bg: "bg-[#E6F4F8]" };
   if (type.includes("credit") || type.includes("retiro") || type.includes("exchange")) return { icon: Wallet, color: "text-emerald-500", bg: "bg-emerald-50" };

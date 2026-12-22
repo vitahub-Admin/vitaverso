@@ -216,6 +216,7 @@ async function handleBookingPayment(payload) {
 
   // Registrar ganancia en el wallet del afiliado (idempotente)
   const affiliate = appointment.booking_affiliates;
+  let gananciaCita = 0;
   if (affiliate) {
     const { data: existingEarning } = await supabase
       .from("point_transactions_live")
@@ -256,6 +257,8 @@ async function handleBookingPayment(payload) {
         }]);
         if (errGanancia) {
           console.error(`[booking] no se pudo acreditar la cita ${appointmentId}:`, errGanancia.message);
+        } else {
+          gananciaCita = earning;
         }
       }
     }
@@ -303,11 +306,17 @@ async function handleBookingPayment(payload) {
   if (affiliate?.shopify_customer_id && appointment.status !== "confirmed") {
     try {
       const cuando = formatoCita(appointment.starts_at);
+      const paciente = (appointment.client_name || "Tu paciente").trim();
+      const servicio = (appointment.booking_services?.name || "una cita").trim();
+      const titulo = gananciaCita > 0 ? "¡Te reservaron una cita! 📅" : "Nueva cita agendada";
+      const cuerpo = gananciaCita > 0
+        ? `Ganaste $${gananciaCita.toFixed(2)} MXN: ${paciente} reservó ${servicio} para el ${cuando.fecha} a las ${cuando.hora}.`
+        : `${paciente} reservó ${servicio} para el ${cuando.fecha} a las ${cuando.hora}.`;
       await sendPushToAffiliate(
         affiliate.shopify_customer_id,
-        "Nueva cita agendada",
-        `${appointment.client_name} reservó ${appointment.booking_services?.name || "una cita"} para el ${cuando.fecha} a las ${cuando.hora}.`,
-        { type: "booking_new", appointmentId }
+        titulo,
+        cuerpo,
+        { type: "booking_new", appointmentId, amount: gananciaCita || undefined }
       );
     } catch (e) {
       console.error("[booking] no se pudo avisar la cita nueva:", e.message);
