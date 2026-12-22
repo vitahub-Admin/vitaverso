@@ -668,18 +668,30 @@ export async function completarBuscandoEnShopify(emailCrudo, clienteIdCrudo) {
  * Los intentos que quedaron sin completar. `minutos` es cuánto hay que esperar antes de mirar uno,
  * para no pisarse con el webhook ni con la persona que todavía está llenando el formulario.
  */
-export async function registrosPendientes({ minutos = 2, limite = 50 } = {}) {
+export async function registrosPendientes({ minutos = 2, dias = 7, limite = 50 } = {}) {
   const corte = new Date(Date.now() - minutos * 60 * 1000).toISOString();
+  const piso = new Date(Date.now() - dias * 24 * 3600 * 1000).toISOString();
   const { data, error } = await supabase
     .from("registro_afiliados")
     .select("id, email, paso, created_at, intentos_cuenta, ultimo_error")
     .neq("paso", "completado")
     .neq("paso", "cuenta_creada")
+    .neq("paso", "abandonado")
     .lte("created_at", corte)
+    .gte("created_at", piso)
     .order("created_at", { ascending: true })
     .limit(limite);
   if (error) throw new Error(`registro_afiliados: ${error.message}`);
   return data || [];
+}
+
+/**
+ * Deja de reintentar un intento que nunca llegó a tener cuenta en Shopify (lo más común: el correo
+ * ya era cliente de la tienda, así que `create_customer` lo rechazó). No se borra nada: si esa
+ * persona vuelve a intentarlo, `registroReciente()` reusa la misma fila y la vuelve a poner en juego.
+ */
+export async function abandonarRegistro(id, motivo) {
+  return guardarRegistro(id, { paso: "abandonado", ultimo_error: motivo });
 }
 
 /**
