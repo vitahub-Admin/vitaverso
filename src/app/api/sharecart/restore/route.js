@@ -6,6 +6,7 @@
  */
 import { NextResponse } from "next/server";
 import { createClient }  from "@supabase/supabase-js";
+import { esClavePeptido, slugDeClave } from "@/lib/peptidosClave";
 
 const supabase = createClient(
   process.env.NEXT_PUBLIC_SUPABASE_URL,
@@ -58,7 +59,23 @@ export async function GET(req) {
     }
 
     // 2. Enriquecer desde Shopify — fetch por variant GIDs
-    const gids = items.map(i => `gid://shopify/ProductVariant/${i.variant_id}`);
+    // Los péptidos no están en Shopify: su ficha se lee de nuestra tabla, más abajo.
+    const gids = items
+      .filter(i => !esClavePeptido(i.variant_id))
+      .map(i => `gid://shopify/ProductVariant/${i.variant_id}`);
+
+    const slugsPeptidos = items.map(i => slugDeClave(i.variant_id)).filter(Boolean);
+    const peptidoMap = {};
+    if (slugsPeptidos.length) {
+      try {
+        const { data: peps } = await supabase
+          .from("peptidos").select("slug, nombre, subtitulo, precio, imagen_url, mg_por_vial, sku")
+          .in("slug", slugsPeptidos);
+        for (const p of peps || []) peptidoMap[p.slug] = p;
+      } catch (err) {
+        console.warn("[sharecart/restore] péptidos:", err.message);
+      }
+    }
 
     let shopifyMap = {};
     try {
@@ -97,6 +114,32 @@ export async function GET(req) {
 
     // 3. Armar items en el formato del armador de carritos
     const enrichedItems = items.map(item => {
+      // ── Péptido: su ficha sale de nuestra tabla, y la pauta del propio dosis_map ──
+      const slugPep = slugDeClave(item.variant_id);
+      if (slugPep) {
+        const pep = peptidoMap[slugPep] || {};
+        const rawPep = dosisMap[String(item.variant_id)] || {};
+        const pauta = rawPep.peptido || null;
+        return {
+          variant_id:    item.variant_id,
+          product_id:    null,
+          title:         pep.nombre || slugPep,
+          variant_title: pep.mg_por_vial ? `${Number(pep.mg_por_vial)} mg por frasco` : null,
+          image:         pep.imagen_url || null,
+          price:         Number(pep.precio ?? item.price ?? 0),
+          quantity:      item.quantity || 1,
+          ...(pauta ? { peptido: pauta } : {}),
+          dosage: {
+            amount:         rawPep.dosis_amount ?? pauta?.dosis ?? null,
+            unit:           rawPep.dosis_unit   ?? pauta?.unidad ?? "mg",
+            momentos:       [],
+            acompanamiento: "",
+            nota:           rawPep.instruccion ?? rawPep.nota ?? "",
+            meta:           null,
+          },
+        };
+      }
+
       const vid      = Number(item.variant_id);
       const sh       = shopifyMap[vid] || {};
       // dosis_map puede estar guardado con string o number como clave

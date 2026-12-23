@@ -10,6 +10,7 @@ import { useTour } from "../context/TourContext.jsx";
 import { useVitaPro } from "../context/VitaProContext.jsx";
 import VitaLuz from "./vita/VitaLuz";
 import { useVentasLocales } from "./useVentasLocales";
+import { usePeptidosAcceso } from "./usePeptidosAcceso";
 
 import {
   Home, Contact, BarChart2,
@@ -17,7 +18,7 @@ import {
   Users, GraduationCap, Newspaper, UserPlus, Award,
   DollarSign, ShoppingBag, ShoppingCart, BookOpen,
   HelpCircle, Layers, Calendar, Settings, Compass,
-  PanelLeftClose, PanelLeftOpen, User, LogOut, Package, MapPin, Banknote, ExternalLink,
+  PanelLeftClose, PanelLeftOpen, User, LogOut, Package, MapPin, Banknote, ExternalLink, FlaskConical,
 } from "lucide-react";
 
 // ── Estructura de nav pública — grupos separados por divisor ─────────────────
@@ -99,6 +100,8 @@ export default function Sidebar() {
   const vita = useVitaPro();
   // Ventas locales: solo aparece para quien tiene el cobro en efectivo habilitado
   const ventasLocales = useVentasLocales(pathname);
+  // Péptidos: solo aparece para quien está en la whitelist (el permiso real se valida en el servidor)
+  const peptidos = usePeptidosAcceso(pathname);
 
   const handleLogout = async () => {
     await fetch("/api/sesion", { method: "DELETE" }).catch(() => {});
@@ -227,10 +230,17 @@ export default function Sidebar() {
 
   // Ventas locales va justo debajo de Protocolos Clínicos, solo si está habilitado
   const grupos = NAV_GROUPS.map((group, gi) => {
-    if (gi !== 1 || !ventasLocales.habilitado) return group;
-    const i = group.findIndex(it => it.href === "/armador-carritos");
-    const item = { href: "/ventas-locales", label: "Ventas locales", icon: Banknote };
-    return [...group.slice(0, i + 1), item, ...group.slice(i + 1)];
+    if (gi !== 1) return group;
+    let g = group;
+    if (ventasLocales.habilitado) {
+      const i = g.findIndex(it => it.href === "/armador-carritos");
+      g = [...g.slice(0, i + 1), { href: "/ventas-locales", label: "Ventas locales", icon: Banknote }, ...g.slice(i + 1)];
+    }
+    if (peptidos.acceso) {
+      const i = g.findIndex(it => it.href === "/armador-carritos");
+      g = [...g.slice(0, i + 1), { href: "/peptidos", label: "Péptidos", icon: FlaskConical }, ...g.slice(i + 1)];
+    }
+    return g;
   });
 
   return (

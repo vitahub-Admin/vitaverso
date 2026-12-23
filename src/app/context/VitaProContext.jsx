@@ -79,6 +79,8 @@ const PAGINAS = {
   "/academia-vitahub": "Academia Vitahub",
   "/referral": "Invita y gana",
   "/booking-dashboard": "Mis Citas",
+  "/peptidos": "Péptidos",
+  "/peptidos/calculadora": "Calculadora de péptidos",
 };
 
 const RUTAS = {
@@ -88,6 +90,8 @@ const RUTAS = {
   ir_wallet: "/wallet",
   ir_mis_datos: "/mis-datos",
   ir_inicio: "/home",
+  ir_peptidos: "/peptidos",
+  ir_calculadora_peptidos: "/peptidos/calculadora",
 };
 
 export const ETIQUETA_ACCION = {
@@ -97,6 +101,8 @@ export const ETIQUETA_ACCION = {
   ir_wallet: "Mi wallet",
   ir_mis_datos: "Mis datos",
   ir_inicio: "Ir al inicio",
+  ir_peptidos: "Ver péptidos",
+  ir_calculadora_peptidos: "Abrir la calculadora",
   iniciar_recorrido: "Muéstrame Vitahub PRO",
   soporte_whatsapp: "Escribir a soporte",
 };

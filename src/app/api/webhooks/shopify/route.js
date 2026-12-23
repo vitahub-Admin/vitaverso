@@ -13,6 +13,7 @@ import { registrarCompraEnPlan } from "@/lib/planCompras";
 import { createCalendarEvent } from "@/lib/bookingCalendar";
 import { BOOKING_TZ, toOffsetISO, formatoCita } from "@/lib/bookingTz";
 import { Resend } from "resend";
+import { peptidosParaCobro, descontarStock } from "@/lib/peptidos";
 import { armarProtocolo } from "@/lib/protocoloDatos";
 import { buildPrescriptionEmail } from "@/lib/protocoloCorreo";
 import { enviarGuiaDePedido } from "@/lib/protocoloGeneral";
@@ -912,6 +913,19 @@ export async function POST(req) {
       return NextResponse.json({ message: "Already processed" }, { status: 200 });
     }
 
+    // Péptidos: van como línea libre del borrador, sin variante, así que no están en
+    // `product_variant_commissions`. Se reconocen por el atributo oculto `_peptido` (el slug) que
+    // les pone protocoloBorrador.js, y su porcentaje sale de la tabla `peptidos`.
+    const slugDePeptido = (item) =>
+      item.properties?.find((p) => p.name === "_peptido")?.value || null;
+    const peptidosDeLaOrden = (payload.line_items || []).map(slugDePeptido).filter(Boolean);
+    const fichasPeptidos = peptidosDeLaOrden.length
+      ? await peptidosParaCobro(peptidosDeLaOrden).catch((e) => {
+          console.error("[webhook] péptidos:", e.message);
+          return new Map();
+        })
+      : new Map();
+
     // Calcular comisiones
     let totalCommission = 0;
     const breakdown = [];
@@ -929,25 +943,44 @@ export async function POST(req) {
 
       const subtotal = price * quantity - discount;
 
-      const { data: commissionData } = await supabase
-        .from("product_variant_commissions")
-        .select("commission_percent")
-        .eq("variant_id", variantId)
-        .eq("active", true)
-        .maybeSingle();
+      const slugPep = slugDePeptido(item);
+      let commissionPercent;
+      if (slugPep) {
+        commissionPercent = fichasPeptidos.get(slugPep)?.comision_pct ?? 0;
+      } else {
+        const { data: commissionData } = await supabase
+          .from("product_variant_commissions")
+          .select("commission_percent")
+          .eq("variant_id", variantId)
+          .eq("active", true)
+          .maybeSingle();
+        commissionPercent = commissionData?.commission_percent || 0;
+      }
 
-      const commissionPercent = commissionData?.commission_percent || 0;
       const commissionLine = subtotal * (Number(commissionPercent) / 100);
 
       totalCommission += commissionLine;
       breakdown.push({
         variant_id: variantId,
+        ...(slugPep ? { peptido: slugPep } : {}),
         quantity,
         price,
         subtotal,
         commission_percent: commissionPercent,
         commission_line: commissionLine,
       });
+    }
+
+    // El inventario de los péptidos no lo lleva Shopify ni BaseLinker: lo llevamos nosotros.
+    // Va después del control de idempotencia, así que una orden reprocesada no descuenta dos veces.
+    if (peptidosDeLaOrden.length) {
+      const porSlug = new Map();
+      for (const item of payload.line_items) {
+        const s = slugDePeptido(item);
+        if (s) porSlug.set(s, (porSlug.get(s) || 0) + Number(item.quantity || 0));
+      }
+      const bajas = await descontarStock([...porSlug].map(([slug, cantidad]) => ({ slug, cantidad })));
+      console.log(`[webhook] péptidos vendidos en #${orderNumber}:`, bajas);
     }
 
     totalCommission = Number(totalCommission.toFixed(2));

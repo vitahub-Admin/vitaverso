@@ -2,11 +2,18 @@
 import { sanitizarHtml } from "@/lib/sanitizarHtml";
 import { useEfectivo, EfectivoPill, CobroEfectivoModal } from "./EfectivoPorLiquidar";
 import { useState, useEffect, useRef, useCallback, useMemo, Suspense } from "react";
-import { useSearchParams } from "next/navigation";
+import { useSearchParams, useRouter } from "next/navigation";
+import Link from "next/link";
+import { usePeptidosAcceso } from "@/app/components/usePeptidosAcceso";
+import { esClavePeptido } from "@/lib/peptidosClave";
+import { clavePeptido } from "@/lib/carritoLocal";
+import FichaPeptido from "@/app/peptidos/FichaPeptido";
+import { GridPeptidos } from "@/app/peptidos/PeptidoCard";
 import { useCustomer } from "@/app/context/CustomerContext";
 import { useVitaPro, SALUDO_ARMADOR } from "@/app/context/VitaProContext";
 import VitaSwitch from "@/app/components/vita/VitaSwitch";
 import VitaHilo from "@/app/components/vita/VitaHilo";
+import FilaDeslizable from "@/app/components/FilaDeslizable";
 import {
   X, ChevronDown, Package, Search,
   ArrowLeft, ShoppingBag, Trash2, ChevronRight,
@@ -14,7 +21,7 @@ import {
   Sun, FlaskConical, Zap, Droplets,
   Save, FileClock, Bookmark, CalendarDays, Check, Sparkles,
   Link2 as LinkIcon, Banknote,
-  Sunrise, Sunset, Moon, BedDouble, Clock,
+  Sunrise, Sunset, Moon, BedDouble, Clock, Calculator,
 } from "lucide-react";
 import {
   MOMENTOS_TOMA, ETIQUETA_MOMENTO, unidadesPorDosis, totalTomas, momentosOrdenados,
@@ -199,6 +206,8 @@ function carritoAComponentes(carrito) {
       variant_title: item.variant_title ?? null,
       image:         item.image ?? null,
       price:         item.price ?? null,
+      // Sin esto, un protocolo guardado perdería la pauta del péptido al reabrirlo.
+      ...(item.peptido ? { peptido: item.peptido } : {}),
     }],
   }));
 }
@@ -225,6 +234,7 @@ function componentesACarrito(components) {
       price:         it.price ?? v.price ?? 0,
       quantity:      comp.quantity || 1,
       dosage:        comp.dosage || { amount: 1, unit: "cápsula", momentos: [], acompanamiento: "", nota: "", meta: null },
+      ...(it.peptido ? { peptido: it.peptido } : {}),
     }];
   });
 }
@@ -611,6 +621,9 @@ function DraftItem({ item, idx, onRemove, onUpdateDosage, onUpdateQuantity, onAb
   const enStock = enConsultorio ? enConsultorio(item.variant_id) : 0;
   // Agotado en la tienda: solo cuenta si su consultorio tampoco alcanza para lo que pide
   const sinStock = item.stock !== null && item.stock !== undefined && item.stock <= 0 && enStock < qty;
+  // Un péptido no se toma por momentos del día: su pauta es la que quedó en la ficha
+  // (dosis, unidades en la jeringa, frecuencia) y se cambia volviendo ahí.
+  const pep = item.peptido || null;
   return (
     <div className="bg-white border border-[#D0E4EC] rounded-xl overflow-hidden">
       {/* Fila principal */}
@@ -632,9 +645,26 @@ function DraftItem({ item, idx, onRemove, onUpdateDosage, onUpdateQuantity, onAb
           )}
           {item.variant_title && <p className="text-[10px] font-extrabold uppercase tracking-widest text-[#1F8383] mt-0.5">{item.variant_title}</p>}
           <div className="mt-2 flex flex-wrap gap-1.5">
-            {dTx && <span className="bg-[#1b3f7a] text-white text-[10px] font-bold px-2 py-0.5 rounded-full">{dTx}</span>}
-            {momentos.length > 0 && <span className="bg-[#F7F9FB] text-[#5B7A8C] text-[10px] font-semibold px-2 py-0.5 rounded-full border border-[#D0E4EC]">{momentos.map(m => (ETIQUETA_MOMENTO[m] || m)).join(", ")}</span>}
-            {acomp && <span className="bg-[#F7F9FB] text-[#5B7A8C] text-[10px] font-semibold px-2 py-0.5 rounded-full border border-[#D0E4EC]">{acomp}</span>}
+            {pep ? (
+              <>
+                <span className="bg-[#1b3f7a] text-white text-[10px] font-bold px-2 py-0.5 rounded-full">
+                  {pep.dosis != null ? `${pep.dosis} ${pep.unidad || "mg"} por aplicación` : "Sin dosis indicada"}
+                </span>
+                {pep.unidades != null && (
+                  <span className="bg-[#E6F4F8] text-[#1F8383] text-[10px] font-bold px-2 py-0.5 rounded-full border border-[#C2DFE8]">
+                    {pep.unidades} U en jeringa{pep.jeringa ? ` de ${pep.jeringa}` : ""}
+                  </span>
+                )}
+                {pep.frecuencia && <span className="bg-[#F7F9FB] text-[#5B7A8C] text-[10px] font-semibold px-2 py-0.5 rounded-full border border-[#D0E4EC]">{pep.frecuencia}</span>}
+                {pep.agua_ml != null && <span className="bg-[#F7F9FB] text-[#5B7A8C] text-[10px] font-semibold px-2 py-0.5 rounded-full border border-[#D0E4EC]">{pep.agua_ml} mL de agua</span>}
+              </>
+            ) : (
+              <>
+                {dTx && <span className="bg-[#1b3f7a] text-white text-[10px] font-bold px-2 py-0.5 rounded-full">{dTx}</span>}
+                {momentos.length > 0 && <span className="bg-[#F7F9FB] text-[#5B7A8C] text-[10px] font-semibold px-2 py-0.5 rounded-full border border-[#D0E4EC]">{momentos.map(m => (ETIQUETA_MOMENTO[m] || m)).join(", ")}</span>}
+                {acomp && <span className="bg-[#F7F9FB] text-[#5B7A8C] text-[10px] font-semibold px-2 py-0.5 rounded-full border border-[#D0E4EC]">{acomp}</span>}
+              </>
+            )}
             {dur && (
               <span className="bg-[#E6F4F8] text-[#1F8383] text-[10px] font-bold px-2 py-0.5 rounded-full border border-[#C2DFE8] flex items-center gap-1">
                 <CalendarDays size={9} /> {textoDuracion(dur.dias)}
@@ -658,7 +688,8 @@ function DraftItem({ item, idx, onRemove, onUpdateDosage, onUpdateQuantity, onAb
               </span>
             )}
           </div>
-          {nota && <p className="text-[10px] text-[#5B7A8C] mt-1.5 italic">📋 {nota}</p>}
+          {/* En un péptido la nota es la instrucción, que ya está arriba en los chips */}
+          {nota && !pep && <p className="text-[10px] text-[#5B7A8C] mt-1.5 italic">📋 {nota}</p>}
           <div className="mt-2 space-y-1">
             <div className="flex items-center gap-3 flex-wrap">
               {/* Precio */}
@@ -685,10 +716,19 @@ function DraftItem({ item, idx, onRemove, onUpdateDosage, onUpdateQuantity, onAb
                   className="w-7 h-7 flex items-center justify-center text-[#5B7A8C] hover:text-[#1b3f7a] font-bold transition-colors text-base">+</button>
               </div>
               <span className="text-[10px] text-[#B0C8D4]">{qty === 1 ? "frasco" : "frascos"}</span>
-              <button onClick={() => setOpen(o => !o)}
-                className="flex items-center gap-1 text-[10px] font-bold text-[#1F8383] hover:text-[#1b3f7a] transition-colors ml-auto">
-                <Pencil size={10} /> {open ? "Cerrar" : "Editar dosis"}
-              </button>
+              {pep ? (
+                // La pauta de un péptido se arma en su ficha, con la calculadora de reconstitución
+                // al lado: ahí se ve cuántas unidades caen en la jeringa al cambiar la dosis.
+                <button onClick={() => onAbrirProducto?.(item)}
+                  className="flex items-center gap-1 text-[10px] font-bold text-[#1F8383] hover:text-[#1b3f7a] transition-colors ml-auto">
+                  <Pencil size={10} /> Cambiar pauta
+                </button>
+              ) : (
+                <button onClick={() => setOpen(o => !o)}
+                  className="flex items-center gap-1 text-[10px] font-bold text-[#1F8383] hover:text-[#1b3f7a] transition-colors ml-auto">
+                  <Pencil size={10} /> {open ? "Cerrar" : "Editar dosis"}
+                </button>
+              )}
             </div>
             {/* Hint bundle */}
             {bundlePlan?.rules?.length > 0 && (
@@ -813,6 +853,9 @@ function DraftView({ carrito, patientData, onPatientChange, customerId, protocol
   const [noPreguntar, setNoPreguntar]         = useState(false);
   const [errorPlantilla, setErrorPlantilla]   = useState("");
   const total = carrito.reduce((acc, p) => acc + (p.price || 0) * (p.quantity || 1), 0);
+  // Un protocolo con péptidos se cobra distinto: con pedido borrador de Shopify en vez del
+  // link de carrito, porque los péptidos no existen en Shopify. Ver protocoloBorrador.js.
+  const hayPeptidos = carrito.some(p => esClavePeptido(p.variant_id));
 
   // Duración del protocolo: el producto que se termina primero marca cuándo
   // vuelve la paciente. Solo cuentan los que tienen dosis por frasco cargada.
@@ -998,7 +1041,12 @@ function DraftView({ carrito, patientData, onPatientChange, customerId, protocol
               carrito.map(p => {
                 const d = p.dosage || {};
                 return [String(p.variant_id), {
-                  instruccion:    buildInstruccion(d.amount, d.unit, d.momentos || [], d.acompanamiento || "", d.meta || null, d.tomas || null),
+                  // El péptido no se toma por horarios: su indicación es la pauta de aplicación
+                  // que quedó en la ficha (dosis, unidades en la jeringa, frecuencia y vía).
+                  instruccion:    p.peptido
+                    ? (p.peptido.instruccion || d.nota || "")
+                    : buildInstruccion(d.amount, d.unit, d.momentos || [], d.acompanamiento || "", d.meta || null, d.tomas || null),
+                  ...(p.peptido ? { peptido: p.peptido } : {}),
                   dosis_amount:   d.amount   ?? null,
                   dosis_unit:     d.unit     ?? null,
                   momentos:       d.momentos ?? [],
@@ -1021,7 +1069,9 @@ function DraftView({ carrito, patientData, onPatientChange, customerId, protocol
       let url = data.checkoutUrl;
       // Solo cuando el protocolo lleva algo que se entrega en el consultorio. Un
       // protocolo que se envía todo sigue el flujo de siempre (carrito de Shopify).
-      if (puedeCobrar && enConsulta.length > 0) {
+      // Con péptidos no: el protocolo ya se cobró con un borrador de Shopify (un solo pago, con
+      // su envío), y la venta de consultorio no entiende líneas que no son variantes de Shopify.
+      if (puedeCobrar && enConsulta.length > 0 && !hayPeptidos) {
         const rv = await fetch("/api/consignment/sale", {
           method: "POST", headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
@@ -1044,7 +1094,9 @@ function DraftView({ carrito, patientData, onPatientChange, customerId, protocol
       // Plan del paciente: el link que recibe es la página pro.vitahub.mx/cart/<slug>, donde él
       // ajusta su pedido; al comprar se genera el sharecart de ese momento. Apagado por defecto:
       // solo con NEXT_PUBLIC_PLAN_PACIENTE=1. Si falla se manda el link directo de siempre.
-      if (process.env.NEXT_PUBLIC_PLAN_PACIENTE === "1" && url === data.checkoutUrl) {
+      // Con péptidos no: esa página arma un carrito de Shopify con las variantes del protocolo,
+      // y un péptido no tiene variante. El paciente recibe el link del borrador.
+      if (process.env.NEXT_PUBLIC_PLAN_PACIENTE === "1" && url === data.checkoutUrl && !hayPeptidos) {
         try {
           const rp = await fetch("/api/protocolo-paciente", {
             method: "POST", headers: { "Content-Type": "application/json" },
@@ -1124,6 +1176,16 @@ function DraftView({ carrito, patientData, onPatientChange, customerId, protocol
             <p className="text-xs font-semibold text-[#1F8383] bg-[#E6F4F8] border border-[#C2DFE8] rounded-lg px-3 py-2">
               {avisoGuardado}
             </p>
+          )}
+          {hayPeptidos && (
+            <div className="bg-[#F4FAFB] border border-[#C2DFE8] rounded-xl px-3.5 py-3 flex items-start gap-2.5">
+              <FlaskConical size={14} className="text-[#1F8383] mt-0.5 shrink-0" />
+              <p className="text-[11px] text-[#5B7A8C] leading-relaxed">
+                <span className="font-bold text-[#1b3f7a]">Este protocolo lleva péptidos.</span>{" "}
+                Se cobra con un pedido de Shopify a nombre del paciente, en un solo pago con su envío.
+                El link no permite cambiar cantidades y no aplica descuentos por volumen.
+              </p>
+            </div>
           )}
           {carrito.length === 0 ? (
             <div className="bg-white border border-[#D0E4EC] rounded-xl p-8 text-center text-[#B0C8D4]">
@@ -2112,14 +2174,15 @@ function ProductDetailView({ product, onBack, backLabel, onAdd, onUpdate, onRemo
           {/* Información en pestañas */}
           {pestanas.length > 0 && (
             <div className="order-3 lg:order-none bg-white border border-[#D0E4EC] rounded-2xl overflow-hidden min-w-0">
-              <div className="flex border-b border-[#D0E4EC] px-2 overflow-x-auto [&::-webkit-scrollbar]:hidden" role="tablist">
+              <FilaDeslizable role="tablist" etiqueta="las solapas"
+                claseExterna="border-b border-[#D0E4EC]" className="flex px-2">
                 {pestanas.map(p => (
                   <button key={p.id} role="tab" aria-selected={pestanaActiva === p.id} onClick={() => setTab(p.id)}
                     className={`whitespace-nowrap px-3 pt-3.5 pb-3 text-[13px] sm:text-sm font-bold border-b-[3px] transition-colors ${pestanaActiva === p.id ? "text-[#1b3f7a] border-[#2BB9B8]" : "text-[#5B7A8C] border-transparent hover:text-[#1b3f7a]"}`}>
                     {p.label}
                   </button>
                 ))}
-              </div>
+              </FilaDeslizable>
               <div className="p-4 sm:p-5 text-sm leading-relaxed text-[#1b3f7a]">
                 {pestanaActiva === "nutri" && (
                   descLoading ? cargando : <>
@@ -2386,6 +2449,9 @@ function ArmadorCarritosInner() {
   const [aiMode, setAiMode]         = useState(false); // true = el buscador es el chat con Vita
   const [aiResult, setAiResult]     = useState(null); // { resumen, ingredientes }
   const vita = useVitaPro();
+  const router = useRouter();
+  // Péptidos: pestaña solo para la whitelist. Entra en el segundo lugar y empuja a las demás, quitando la última.
+  const peptidos = usePeptidosAcceso("/armador-carritos");
   const inputBusqueda = useRef(null);
 
   // Vita acompaña al profesional en el armador: espera junto al buscador y, con el switch
@@ -2401,6 +2467,10 @@ function ArmadorCarritosInner() {
   const [error, setError]           = useState(null);
   const [detailProduct, setDetailProduct] = useState(null);
   const [collectionImages, setCollectionImages] = useState({});
+  // Péptidos dentro del armador: el catálogo (se pide una sola vez) y la ficha que está abierta.
+  const [peptidoLista, setPeptidoLista]   = useState(null);  // null = sin pedir todavía
+  const [peptidoFicha, setPeptidoFicha]   = useState(null);  // { slug, datos… } de la ficha abierta
+  const [peptidoSlug,  setPeptidoSlug]    = useState(null);  // qué ficha se está abriendo
 
   // ── Historial del navegador ────────────────────────────────────────────────
   // El armador navega con estado interno (inicio → colección → producto →
@@ -2414,7 +2484,7 @@ function ArmadorCarritosInner() {
   const restaurando = useRef(false);  // evita re-apilar lo que acabamos de restaurar
 
   const fotoActual = () => ({
-    view, activeTabKey, collLabel, levelCtx, productos, detailProduct, query, aiResult,
+    view, activeTabKey, collLabel, levelCtx, productos, detailProduct, query, aiResult, peptidoSlug,
   });
 
   const restaurarFoto = (f) => {
@@ -2427,6 +2497,7 @@ function ArmadorCarritosInner() {
     setDetailProduct(f.detailProduct);
     setQuery(f.query || "");
     setAiResult(f.aiResult || null);
+    setPeptidoSlug(f.peptidoSlug || null);
     setPrevView(null);
     window.scrollTo({ top: 0 });
   };
@@ -2442,7 +2513,7 @@ function ArmadorCarritosInner() {
     // tocar "atrás" dos veces para salir del armador.
     if (i === 0) window.history.replaceState({ vh: 0 }, "");
     else         window.history.pushState({ vh: i }, "");
-  }, [view, activeTabKey, collLabel, levelCtx, detailProduct?.product_id]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [view, activeTabKey, collLabel, levelCtx, detailProduct?.product_id, peptidoSlug]); // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => {
     const alVolver = (e) => {
@@ -2472,6 +2543,10 @@ function ArmadorCarritosInner() {
   // Protocolo
   const [carrito, setCarrito]         = useState([]);
   const [patientData, setPatientData] = useState({ nombre: "", telefono: "" });
+  // Hasta que no se leyó el localStorage, el carrito es [] por defecto y no porque esté vacío.
+  // Sin esta distinción el efecto que guarda lo pisa con [] apenas monta la página, y lo que
+  // se haya agregado desde afuera (un péptido desde su ficha) se pierde al volver.
+  const [carritoHidratado, setCarritoHidratado] = useState(false);
 
   // Borradores y plantillas guardados
   const [guardados, setGuardados]         = useState([]);   // los del profesional
@@ -2496,7 +2571,7 @@ function ArmadorCarritosInner() {
   useEffect(() => {
     // Si venimos de un carrito compartido, no cargamos el localStorage
     // para no pisarlos (el efecto de fromCartToken los carga después)
-    if (fromCartToken) return;
+    if (fromCartToken) { setCarritoHidratado(true); return; }
     try {
       const saved = localStorage.getItem("vh_protocolo_carrito");
       if (saved) {
@@ -2514,6 +2589,7 @@ function ArmadorCarritosInner() {
       const savedPat = localStorage.getItem("vh_protocolo_paciente");
       if (savedPat) setPatientData(JSON.parse(savedPat));
     } catch {}
+    setCarritoHidratado(true);
   }, [fromCartToken]);
 
   // ── Cargar desde token de sharecart (Regenerar protocolo) ────────────────────
@@ -2527,7 +2603,8 @@ function ArmadorCarritosInner() {
         let items = data.items || [];
         // El sharecart no guarda los metafields de dosis: los reponemos para
         // que el carrito regenerado muestre la duración como cualquier otro.
-        const ids = items.map(i => i.variant_id).filter(Boolean);
+        // Los péptidos no están en el catálogo de Shopify: quedan fuera de la consulta.
+        const ids = items.map(i => i.variant_id).filter(v => v && !esClavePeptido(v));
         if (ids.length) {
           try {
             const rp = await fetch(`/api/product-catalog?variant_ids=${ids.join(",")}`);
@@ -2563,7 +2640,8 @@ function ArmadorCarritosInner() {
       if (!d.ok) throw new Error(d.error || "No se pudo abrir");
 
       let items = componentesACarrito(d.protocol.components);
-      const ids = items.map(i => i.variant_id).filter(Boolean);
+      // Los péptidos no están en el catálogo de Shopify: quedan fuera de la consulta.
+      const ids = items.map(i => i.variant_id).filter(v => v && !esClavePeptido(v));
       if (ids.length) {
         try {
           const rp = await fetch(`/api/product-catalog?variant_ids=${ids.join(",")}`);
@@ -2639,11 +2717,13 @@ function ArmadorCarritosInner() {
   }, [protocoloOrigen, cargarGuardados]);
 
   useEffect(() => {
+    if (!carritoHidratado) return;
     try { localStorage.setItem("vh_protocolo_carrito", JSON.stringify(carrito)); } catch {}
-  }, [carrito]);
+  }, [carrito, carritoHidratado]);
   useEffect(() => {
+    if (!carritoHidratado) return;
     try { localStorage.setItem("vh_protocolo_paciente", JSON.stringify(patientData)); } catch {}
-  }, [patientData]);
+  }, [patientData, carritoHidratado]);
 
   const cartVariantIds  = new Set(carrito.map(p => p.variant_id));
   const totalProtocolo  = carrito.reduce((acc, p) => acc + (p.price || 0) * (p.quantity || 1), 0);
@@ -2747,6 +2827,8 @@ function ArmadorCarritosInner() {
   // Abre la ficha de un producto que ya está en el carrito. El ítem guardado
   // solo tiene el ID, así que el producto completo se pide al catálogo.
   const abrirProductoDelCarrito = useCallback(async (item) => {
+    // Un péptido no está en el catálogo de Shopify: su ficha es la de la pestaña Péptidos.
+    if (item?.peptido?.slug) { abrirPeptido({ slug: item.peptido.slug }); return; }
     if (!item?.product_id) return;
     try {
       const r = await fetch(`/api/product-catalog?product=${item.product_id}`);
@@ -2755,6 +2837,54 @@ function ArmadorCarritosInner() {
       handleProductClick(d.item);
     } catch {}
   }, [handleProductClick]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // ── Péptidos ────────────────────────────────────────────────────────────────
+  // Son un catálogo propio (tabla `peptidos`, no Shopify) visible solo para la whitelist, pero se
+  // prescriben en el mismo protocolo que los productos, así que viven acá adentro como una vista
+  // más. La tarjeta y la ficha son las de `src/app/peptidos/`, compartidas con la página suelta.
+  const abrirPeptidos = useCallback(() => {
+    setView("peptidos");
+    setActiveTabKey(null);
+    setDetailProduct(null);
+    setPeptidoSlug(null);
+    window.scrollTo({ top: 0 });
+  }, []);
+
+  // El catálogo se pide la primera vez que se abre la pestaña, no al cargar el armador.
+  useEffect(() => {
+    if (view !== "peptidos" || peptidoLista !== null) return;
+    fetch("/api/pro/peptidos")
+      .then((r) => r.json())
+      .then((d) => setPeptidoLista(d.peptidos ?? []))
+      .catch(() => setPeptidoLista([]));
+  }, [view, peptidoLista]);
+
+  // La ficha completa (que trae toda la información del fabricante) se pide al abrirla.
+  useEffect(() => {
+    if (!peptidoSlug) { setPeptidoFicha(null); return; }
+    if (peptidoFicha?.slug === peptidoSlug) return;
+    // Se limpia antes de pedir la nueva: si no, mientras carga se vería la ficha anterior.
+    setPeptidoFicha(null);
+    let cancelado = false;
+    fetch(`/api/pro/peptidos/${peptidoSlug}`)
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d) => { if (!cancelado) setPeptidoFicha(d?.peptido ?? null); })
+      .catch(() => { if (!cancelado) setPeptidoFicha(null); });
+    return () => { cancelado = true; };
+  }, [peptidoSlug]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  const abrirPeptido = useCallback((p) => {
+    setPeptidoSlug(p.slug);
+    setView("peptido");
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  }, []);
+
+  // Agrega el péptido al protocolo, o reemplaza el que ya estaba si se cambió la pauta.
+  const guardarPeptidoEnProtocolo = useCallback((item) => {
+    setCarrito(prev => prev.some(x => x.variant_id === item.variant_id)
+      ? prev.map(x => (x.variant_id === item.variant_id ? item : x))
+      : [...prev, item]);
+  }, []);
 
   const handleBack = () => {
     // Si hay historial propio, el "Volver" de la pantalla y el del navegador
@@ -2774,6 +2904,7 @@ function ArmadorCarritosInner() {
   const handleHome = () => {
     setView("home"); setProductos([]); setQuery("");
     setError(null); setActiveTabKey(null); setDetailProduct(null); setLevelCtx(null);
+    setPeptidoSlug(null);
   };
 
   // ── Navegación por árbol de categorías (breadcrumb) ─────────────────────────
@@ -2879,7 +3010,8 @@ function ArmadorCarritosInner() {
   const metaPedida = useRef(new Set());
   useEffect(() => {
     const faltan = carrito
-      .filter(i => i.variant_id && !i.dosage?.meta && !metaPedida.current.has(String(i.variant_id)))
+      // Los péptidos no están en el catálogo de Shopify: no tienen metafields que pedir.
+      .filter(i => i.variant_id && !esClavePeptido(i.variant_id) && !i.dosage?.meta && !metaPedida.current.has(String(i.variant_id)))
       .map(i => i.variant_id);
     if (!faltan.length) return;
     faltan.forEach(v => metaPedida.current.add(String(v)));
@@ -2949,8 +3081,11 @@ function ArmadorCarritosInner() {
   const isProduct  = view === "product";
   const isDraft    = view === "draft";
   const isFavsView = view === "favorites";
-  const showGrid   = !isHome && !isProduct && !isDraft && !isFavsView && !loading && visibleProductos.length > 0;
-  const showEmpty  = !isHome && !isProduct && !isDraft && !isFavsView && !loading && !error && visibleProductos.length === 0;
+  const isPeptidos = view === "peptidos";   // catálogo de péptidos
+  const isPeptido  = view === "peptido";    // ficha de un péptido
+  const otraVista  = isHome || isProduct || isDraft || isFavsView || isPeptidos || isPeptido;
+  const showGrid   = !otraVista && !loading && visibleProductos.length > 0;
+  const showEmpty  = !otraVista && !loading && !error && visibleProductos.length === 0;
 
   return (
     <div className="h-full flex flex-col bg-[#F7F9FB]">
@@ -3029,11 +3164,18 @@ function ArmadorCarritosInner() {
             )}
           </div>
           {/* Fila 3: tabs */}
-          <div className="flex border-t border-[#EEF3F7] overflow-x-auto [&::-webkit-scrollbar]:hidden">
+          <FilaDeslizable etiqueta="las secciones"
+            claseExterna="border-t border-[#EEF3F7]" className="flex">
             <button onClick={handleHome}
               className={`px-4 py-2.5 text-sm font-semibold whitespace-nowrap border-b-2 transition-colors shrink-0 ${isHome ? "border-[#1b3f7a] text-[#1b3f7a]" : "border-transparent text-[#5B7A8C] hover:text-[#1b3f7a]"}`}>
               Inicio
             </button>
+            {peptidos.acceso && (
+              <button onClick={abrirPeptidos}
+                className={`px-4 py-2.5 text-sm font-semibold whitespace-nowrap border-b-2 transition-colors shrink-0 flex items-center gap-1.5 ${isPeptidos || isPeptido ? "border-[#2BB9B8] text-[#1F8383]" : "border-transparent text-[#5B7A8C] hover:text-[#1b3f7a]"}`}>
+                <FlaskConical size={13} /> Péptidos
+              </button>
+            )}
             {favoriteList.length > 0 && (
               <button onClick={() => setView("favorites")}
                 className={`px-4 py-2.5 text-sm font-semibold whitespace-nowrap border-b-2 transition-colors shrink-0 flex items-center gap-1.5 ${isFavsView ? "border-red-400 text-red-500" : "border-transparent text-[#5B7A8C] hover:text-red-400"}`}>
@@ -3041,7 +3183,7 @@ function ArmadorCarritosInner() {
                 Favoritos <span className="text-[10px]">({favoriteList.length})</span>
               </button>
             )}
-            {NAV_TABS.map(tab => {
+            {(peptidos.acceso ? NAV_TABS.slice(0, -1) : NAV_TABS).map(tab => {
               const key = tab.id || tab.handle;
               return (
                 <button key={key} onClick={() => handleCollection(tab)} disabled={loading}
@@ -3050,7 +3192,7 @@ function ArmadorCarritosInner() {
                 </button>
               );
             })}
-          </div>
+          </FilaDeslizable>
         </div>
       </div>
 
@@ -3236,6 +3378,65 @@ function ArmadorCarritosInner() {
             onBreadcrumb={handleBreadcrumb}
             enConsultorio={consigna.enConsultorio}
           />
+        )}
+
+        {/* PÉPTIDOS — catálogo */}
+        {isPeptidos && (
+          <div className="max-w-[1280px] mx-auto px-4 sm:px-6 py-4">
+            <div className="flex items-center justify-between gap-3 mb-4">
+              <div className="min-w-0">
+                <h2 className="text-lg font-extrabold text-[#1b3f7a] leading-tight flex items-center gap-2">
+                  <FlaskConical size={16} className="text-[#1F8383] shrink-0" /> Péptidos
+                </h2>
+                <p className="text-xs text-[#5B7A8C] font-medium mt-0.5">
+                  Acceso restringido · catálogo en prueba
+                  {peptidoLista?.length ? ` · ${peptidoLista.length} péptidos` : ""}
+                </p>
+              </div>
+              <Link href="/peptidos/calculadora"
+                className="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs font-bold bg-white border border-[#D0E4EC] text-[#1b3f7a] hover:border-[#2BB9B8] transition-colors shrink-0">
+                <Calculator size={14} /> Calculadora
+              </Link>
+            </div>
+
+            {peptidoLista === null && (
+              <div className="flex items-center justify-center h-48 text-[#5B7A8C] text-sm gap-2.5">
+                <div className="w-4 h-4 border-2 border-[#D0E4EC] border-t-[#2BB9B8] rounded-full animate-spin" />
+                Cargando…
+              </div>
+            )}
+            {peptidoLista?.length === 0 && (
+              <p className="text-sm text-[#5B7A8C]">Todavía no hay péptidos cargados.</p>
+            )}
+            <GridPeptidos
+              lista={peptidoLista}
+              enProtocolo={(p) => cartVariantIds.has(clavePeptido(p.slug))}
+              onAbrir={abrirPeptido}
+            />
+          </div>
+        )}
+
+        {/* PÉPTIDOS — ficha */}
+        {isPeptido && (
+          peptidoFicha ? (
+            <FichaPeptido
+              // La ficha guarda la pauta en su propio estado: sin la key, abrir un segundo péptido
+              // reusaría la instancia y se vería la dosis del anterior.
+              key={peptidoFicha.slug}
+              peptido={peptidoFicha}
+              cartItem={carrito.find(c => c.variant_id === clavePeptido(peptidoFicha.slug)) || null}
+              backLabel="Péptidos"
+              onBack={handleBack}
+              onAgregar={guardarPeptidoEnProtocolo}
+              onQuitar={quitarDelProtocolo}
+              onVerProtocolo={() => setView("draft")}
+            />
+          ) : (
+            <div className="flex items-center justify-center h-48 text-[#5B7A8C] text-sm gap-2.5">
+              <div className="w-4 h-4 border-2 border-[#D0E4EC] border-t-[#2BB9B8] rounded-full animate-spin" />
+              Cargando…
+            </div>
+          )
         )}
 
         {/* LOADER */}

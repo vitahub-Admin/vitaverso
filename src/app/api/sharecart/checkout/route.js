@@ -2,6 +2,9 @@ import { NextResponse } from "next/server";
 import { supabase } from "@/lib/supabase";
 import { nanoid } from "nanoid";
 import { construirPermalink, validarVariantes } from "@/lib/permalinkCarrito";
+import { resolveCustomerId } from "@/lib/customerAppAuth";
+import { esClavePeptido, slugDeClave, puedeVerPeptidos } from "@/lib/peptidos";
+import { crearBorradorProtocolo } from "@/lib/protocoloBorrador";
 
 const STOREFRONT_URL = `https://${process.env.SHOPIFY_STORE}/api/2025-01/graphql.json`;
 
@@ -117,7 +120,8 @@ async function crearPermalink({ items, attributes }) {
 export async function POST(req) {
   try {
     const body = await req.json();
-    const { owner_id, name, phone, items, extra } = body;
+    const { owner_id, name, phone, items } = body;
+    let { extra } = body; // con péptidos se le agrega lo que devolvió el borrador
 
     if (!items?.length) {
       return NextResponse.json({ ok: false, error: "Sin items" }, { status: 400 });
@@ -136,9 +140,43 @@ export async function POST(req) {
       share_cart:     token,
     };
 
-    const r = MODO === "storefront"
-      ? await crearCarritoStorefront({ items, attributes })
-      : await crearPermalink({ items, attributes });
+    // ── Protocolo con péptidos ────────────────────────────────────────────────
+    // Los péptidos no existen en Shopify, así que no caben en un permalink: si el carrito
+    // trae alguno, el protocolo entero se cobra con un pedido borrador. Ver protocoloBorrador.js.
+    const itemsPeptidos  = items.filter(i => esClavePeptido(i.variant_id));
+    const itemsProductos = items.filter(i => !esClavePeptido(i.variant_id));
+
+    let r;
+    if (itemsPeptidos.length) {
+      // El acceso se verifica contra la sesión, no contra el owner_id del cuerpo: este
+      // endpoint es el que cobra, y el cuerpo lo arma el navegador.
+      const sesion = await resolveCustomerId(req);
+      if (!(await puedeVerPeptidos(sesion))) {
+        return NextResponse.json({ ok: false, error: "No encontrado" }, { status: 404 });
+      }
+      const dosisMap = extra?.dosis_map || {};
+      try {
+        const borrador = await crearBorradorProtocolo({
+          productos: itemsProductos,
+          peptidos: itemsPeptidos.map(i => ({
+            slug:        slugDeClave(i.variant_id),
+            quantity:    i.quantity || 1,
+            instruccion: dosisMap[String(i.variant_id)]?.instruccion || null,
+          })),
+          attributes,
+          nombre: name || null,
+        });
+        r = { ok: true, checkoutUrl: borrador.invoiceUrl, debug: { modo: "borrador", draft_id: borrador.id, total: borrador.total } };
+        extra = { ...(extra || {}), peptidos: borrador.peptidos, draft_order_id: borrador.id };
+      } catch (err) {
+        console.error("[sharecart/checkout] borrador con péptidos:", err.message);
+        return NextResponse.json({ ok: false, error: err.message }, { status: 400 });
+      }
+    } else {
+      r = MODO === "storefront"
+        ? await crearCarritoStorefront({ items, attributes })
+        : await crearPermalink({ items, attributes });
+    }
 
     if (!r.ok) {
       return NextResponse.json({ ok: false, error: r.error }, { status: 400 });
@@ -165,9 +203,10 @@ export async function POST(req) {
       return NextResponse.json({ ok: false, error: "Error guardando carrito" }, { status: 500 });
     }
 
-    console.log(`[sharecart/checkout] link creado (${MODO}):`, { token, ...r.debug });
+    const modo = r.debug?.modo === "borrador" ? "borrador" : MODO;
+    console.log(`[sharecart/checkout] link creado (${modo}):`, { token, ...r.debug });
 
-    return NextResponse.json({ ok: true, token, checkoutUrl: r.checkoutUrl, modo: MODO, debug: r.debug });
+    return NextResponse.json({ ok: true, token, checkoutUrl: r.checkoutUrl, modo, debug: r.debug });
 
   } catch (err) {
     console.error("Error en sharecart/checkout:", err);

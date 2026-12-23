@@ -5,6 +5,7 @@
 // paciente haya comprado: así el PDF que se descarga después coincide con el correo.
 
 import { createClient } from "@supabase/supabase-js";
+import { slugDeClave } from "@/lib/peptidosClave";
 
 const supabase = createClient(
   process.env.NEXT_PUBLIC_SUPABASE_URL,
@@ -64,14 +65,25 @@ async function fotosDeProductos(productIds) {
  */
 export async function armarProtocolo({ items = [], dosisMap = {}, titulos = {} }) {
   const variantIds = items.map((i) => Number(i.variant_id ?? i.id)).filter(Boolean);
-  if (!variantIds.length) return [];
+  // Los péptidos viajan con una clave propia (`pep:<slug>`) y no están en product_catalog:
+  // sin esto saldrían como "Producto NaN" en el PDF y en el correo del paciente.
+  const slugsPeptidos = items.map((i) => slugDeClave(i.variant_id)).filter(Boolean);
+  if (!variantIds.length && !slugsPeptidos.length) return [];
 
-  const [{ data: catalogo }, { data: componentes }] = await Promise.all([
-    supabase.from("product_catalog")
-      .select("variant_id, product_id, title, componente, modo_de_uso")
-      .in("variant_id", variantIds),
+  const [{ data: catalogo }, { data: componentes }, { data: peptidos }] = await Promise.all([
+    variantIds.length
+      ? supabase.from("product_catalog")
+          .select("variant_id, product_id, title, componente, modo_de_uso")
+          .in("variant_id", variantIds)
+      : Promise.resolve({ data: [] }),
     supabase.from("componentes").select("slug, descripcion"),
+    slugsPeptidos.length
+      ? supabase.from("peptidos").select("slug, nombre, subtitulo, imagen_url, para_que_sirve").in("slug", slugsPeptidos)
+      : Promise.resolve({ data: [] }),
   ]);
+
+  const porPeptido = {};
+  (peptidos || []).forEach((r) => { porPeptido[r.slug] = r; });
 
   const porVariante = {};
   (catalogo || []).forEach((r) => { porVariante[r.variant_id] = r; });
@@ -84,6 +96,27 @@ export async function armarProtocolo({ items = [], dosisMap = {}, titulos = {} }
   const fotos = await fotosDeProductos((catalogo || []).map((r) => r.product_id));
 
   return items.map((item) => {
+    // ── Péptido ───────────────────────────────────────────────────────────────
+    const slugPep = slugDeClave(item.variant_id);
+    if (slugPep) {
+      const pep = porPeptido[slugPep] || {};
+      const dosisPep = dosisMap[String(item.variant_id)] || {};
+      return {
+        title:          pep.nombre || titulos[item.variant_id] || slugPep,
+        quantity:       item.quantity || 1,
+        desc:           pep.subtitulo || pep.para_que_sirve || DESCRIPCION_POR_DEFECTO,
+        // La imagen vive en /public de esta misma app; el correo y el PDF necesitan URL absoluta.
+        foto:           pep.imagen_url ? `${(process.env.NEXT_PUBLIC_BASE_URL || "https://pro.vitahub.mx").replace(/\/$/, "")}${pep.imagen_url}` : null,
+        modo_de_uso:    null,
+        instruccion:    dosisPep.instruccion || null,
+        dosis_amount:   dosisPep.dosis_amount || null,
+        dosis_unit:     dosisPep.dosis_unit || null,
+        momentos:       [],
+        acompanamiento: null,
+        nota:           dosisPep.nota || null,
+      };
+    }
+
     const vid = Number(item.variant_id ?? item.id ?? 0);
     const cat = porVariante[vid] || {};
     const slug = (cat.componente || "").trim().toLowerCase();

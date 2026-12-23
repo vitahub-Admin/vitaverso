@@ -15,6 +15,7 @@ import { jsonSchemaOutputFormat } from "@anthropic-ai/sdk/helpers/json-schema";
 import { createClient } from "@supabase/supabase-js";
 import { buscarItemsPorIngredientes, favoritosDe } from "@/lib/catalogoPro";
 import { registrarUsoIA } from "@/lib/usoIA";
+import { puedeVerPeptidos, resumenParaVita } from "@/lib/peptidos";
 
 const anthropic = new Anthropic({ apiKey: process.env.ANTHROPIC_API_KEY });
 
@@ -55,17 +56,22 @@ export const ACCIONES = [
   "soporte_whatsapp",
 ];
 
-const ESQUEMA = jsonSchemaOutputFormat({
+// Botones que solo existen para quien tiene la capa de péptidos (ni siquiera aparecen en el esquema de los demás)
+const ACCIONES_PEPTIDOS = ["ir_peptidos", "ir_calculadora_peptidos"];
+
+const crearEsquema = (acciones) => jsonSchemaOutputFormat({
   type: "object",
   properties: {
     respuesta: { type: "string" },
-    acciones: { type: "array", items: { type: "string", enum: ACCIONES } },
+    acciones: { type: "array", items: { type: "string", enum: acciones } },
     // product_id de productos devueltos por buscar_productos, para mostrarlos como tarjetas
     productos: { type: "array", items: { type: "string" } },
   },
   required: ["respuesta", "acciones", "productos"],
   additionalProperties: false,
 });
+const ESQUEMA = crearEsquema(ACCIONES);
+const ESQUEMA_PEPTIDOS = crearEsquema([...ACCIONES, ...ACCIONES_PEPTIDOS]);
 
 const HERRAMIENTAS = [
   {
@@ -145,6 +151,16 @@ async function bonificacionCredito() {
   return texto;
 }
 
+// CAPA ESPECIAL (péptidos): solo se agrega para profesionales de la whitelist (tabla peptidos_acceso).
+// Los demás no la reciben y Vita no sabe que existen.
+const capaPeptidos = (lista) => `Capa especial: péptidos (acceso restringido, solo para este profesional).
+Este profesional tiene acceso a "Péptidos", que NO es pública: son productos de acceso restringido y no se mencionan fuera de Vitahub Pro. Está en dos lugares, con el mismo catálogo: una pestaña dentro del armador de protocolos (al lado de Inicio, para prescribirlos junto con los suplementos) y una sección del menú lateral. Cada péptido tiene su ficha (información, para qué se usa, reconstitución, protocolo, precauciones, documentos y videos) y hay además una calculadora de reconstitución suelta.
+- La calculadora: con el contenido del frasco (mg), el agua bacteriostática que se agrega (mL) y la dosis que el profesional quiere aplicar, calcula la concentración, el volumen por dosis y cuántas unidades cargar en una jeringa de insulina (100 unidades = 1 mL), y cuántas dosis rinde el frasco. Si te preguntan cómo usarla o cómo se hace esa cuenta, explícalo en general y ofrece el botón ir_calculadora_peptidos. Nunca decidas ni sugieras la dosis: la define el profesional; tú solo explicas la aritmética.
+- El catálogo: ofrece el botón ir_peptidos cuando pregunten por péptidos o quieran verlos. Estos péptidos NO se buscan con buscar_productos ni los puedes agregar tú al armador. Solo puedes nombrar los de esta lista, y de ellos no inventes precios, existencias, indicaciones ni beneficios: para el detalle, que abra la ficha.
+- Sí se agregan al protocolo, pero desde su ficha, no desde la tarjeta del catálogo (el botón de la tarjeta dice "Ver", porque antes hay que preparar la pauta). En la ficha viene puesta la pauta del fabricante —dosis, agua y unidades a cargar en la jeringa— y casi nunca hay que cambiarla; si hace falta, el botón "Ajustar" abre los campos. La pauta de uno que ya está en el protocolo se cambia volviendo a su ficha ("Cambiar pauta" en el borrador). Un protocolo que lleve péptidos se cobra con un pedido de Shopify a nombre del paciente —un solo pago, con su envío— en vez del link de carrito; por eso ese link no permite cambiar cantidades ni aplica descuentos por volumen. Si preguntan por qué, explícalo así.
+Péptidos cargados hoy:
+${lista || "(ninguno todavía)"}`;
+
 const RESPUESTA_DE_RESPALDO = {
   respuesta: "Ahorita no puedo responderte bien. Si necesitas ayuda, escríbele a soporte y te atienden.",
   acciones: ["soporte_whatsapp"],
@@ -184,6 +200,9 @@ export async function responderVitaPro({ customerId, nombre, pagina, pregunta, h
   const usos = []; // respuestas de Anthropic de esta consulta, para contabilizarlas al final
   const traza = { cliente: customerId, pagina, saludo: saludar, etiqueta };
   try {
+    const conPeptidos = await puedeVerPeptidos(customerId);
+    const capas = conPeptidos ? [{ type: "text", text: capaPeptidos(await resumenParaVita()) }] : [];
+    if (conPeptidos) traza.datos = { capas: ["peptidos"] };
     const favoritos = await favoritosDe(customerId);
     const mensajes = [...previos, { role: "user", content: String(pregunta) }];
     const vistos = new Map(); // product_id → item completo
@@ -192,11 +211,12 @@ export async function responderVitaPro({ customerId, nombre, pagina, pregunta, h
       respuesta = await anthropic.messages.parse({
         model: MODELO,
         max_tokens: 3000,
-        output_config: { effort: "low", format: ESQUEMA },
+        output_config: { effort: "low", format: conPeptidos ? ESQUEMA_PEPTIDOS : ESQUEMA },
         tools: HERRAMIENTAS,
         ...(vuelta >= MAX_BUSQUEDAS ? { tool_choice: { type: "none" } } : {}),
         system: [
           { type: "text", text: INSTRUCCIONES, cache_control: { type: "ephemeral" } },
+          ...capas,
           { type: "text", text: contexto },
         ],
         messages: mensajes,
@@ -242,7 +262,7 @@ export async function responderVitaPro({ customerId, nombre, pagina, pregunta, h
       return RESPUESTA_DE_RESPALDO;
     }
     const out = respuesta.parsed_output;
-    const acciones = [...new Set((out.acciones ?? []).filter((a) => ACCIONES.includes(a)))].slice(0, 2);
+    const acciones = [...new Set((out.acciones ?? []).filter((a) => ACCIONES.includes(a) || (conPeptidos && ACCIONES_PEPTIDOS.includes(a))))].slice(0, 2);
     const items = [...new Set((out.productos ?? []).map(String))]
       .map((id) => vistos.get(id))
       .filter(Boolean)
