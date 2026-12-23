@@ -141,6 +141,7 @@ export default function MiTiendaPage() {
   const [collection, setCollection] = useState(null);
   const [products,   setProducts]   = useState(null);
   const [error,      setError]       = useState(null);
+  const [preparando, setPreparando]  = useState(false);
   const [selectedFile, setSelectedFile] = useState(null);
   const [previewUrl,   setPreviewUrl]   = useState(null);
   const [uploading,    setUploading]    = useState(false);
@@ -165,28 +166,78 @@ export default function MiTiendaPage() {
     const customerId = Cookies.get("customerId");
     if (!customerId) { setError("No hay customerId disponible"); return; }
 
-    fetch(`/api/affiliates/profile`)
-      .then(r => r.json())
-      .then(profileData => {
-        if (!profileData.success) { setError(profileData.message); return; }
-        const collectionId = profileData.data.shopify_collection_id;
-        if (!collectionId) { setError("No hay colección asignada a este afiliado"); return; }
+    // El alta de un profesional recién registrado se termina de armar en segundo plano: la
+    // página de gracias nos avisa y, si ese aviso no llega, un repaso la cierra en minutos.
+    // Mientras tanto no hay fila de afiliado ni colección todavía. Antes eso se veía como un
+    // "Afiliado no encontrado" en rojo, que parece una cuenta rota y no lo es. Ahora se espera
+    // y se reintenta solo, y recién si tarda demasiado se muestra el error de verdad.
+    const ESPERA = 10_000;
+    const PACIENCIA = 10 * 60 * 1000;
+    const desde = Date.now();
+    let vivo = true;
+    let reloj = null;
 
-        fetch(`/api/shopify/collections/${collectionId}`)
-          .then(r => r.json())
-          .then(shopifyData => {
-            if (!shopifyData.success) { setError("No se encontró la colección en Shopify"); return; }
-            const col = shopifyData.collection;
-            setCollection({ ...col, description: stripHtml(col.descriptionHtml) });
-            setSocialUrl(col.socialMediaUrl?.value || "");
-            setPresentacion(col.presentacion?.value || "");
-            setProducts(shopifyData.products);
-          })
-          .catch(err => setError(err.message));
-      })
-      .catch(err => setError(err.message));
+    async function cargar() {
+      try {
+        const perfil = await (await fetch(`/api/affiliates/profile`)).json();
+        if (!vivo) return;
+
+        const sinAlta = !perfil.success || !perfil.data?.shopify_collection_id;
+        if (sinAlta) {
+          if (Date.now() - desde < PACIENCIA) {
+            setPreparando(true);
+            reloj = setTimeout(cargar, ESPERA);
+            return;
+          }
+          setPreparando(false);
+          setError(perfil.success ? "No hay colección asignada a este afiliado" : perfil.message);
+          return;
+        }
+
+        const shopifyData = await (
+          await fetch(`/api/shopify/collections/${perfil.data.shopify_collection_id}`)
+        ).json();
+        if (!vivo) return;
+        if (!shopifyData.success) {
+          setPreparando(false);
+          setError("No se encontró la colección en Shopify");
+          return;
+        }
+
+        const col = shopifyData.collection;
+        setPreparando(false);
+        setCollection({ ...col, description: stripHtml(col.descriptionHtml) });
+        setSocialUrl(col.socialMediaUrl?.value || "");
+        setPresentacion(col.presentacion?.value || "");
+        setProducts(shopifyData.products);
+      } catch (err) {
+        if (!vivo) return;
+        setPreparando(false);
+        setError(err.message);
+      }
+    }
+
+    cargar();
+    return () => {
+      vivo = false;
+      if (reloj) clearTimeout(reloj);
+    };
   }, []);
 
+  if (preparando) return (
+    <div className="min-h-screen bg-white flex items-center justify-center p-6">
+      <div className="text-center max-w-sm">
+        <div className="w-8 h-8 mx-auto rounded-full border-[3px] border-gray-200 border-t-[#1b3f7a] animate-spin" />
+        <h2 className="mt-5 text-lg font-semibold text-[#1b3f7a]">
+          Estamos preparando tu tienda
+        </h2>
+        <p className="mt-2 text-sm text-gray-500">
+          Tu cuenta ya quedó creada. Nos falta armar tu colección, y eso tarda unos minutos.
+          Esta página se actualiza sola en cuanto esté lista.
+        </p>
+      </div>
+    </div>
+  );
   if (error) return <p className="text-red-500 p-4">{error}</p>;
   if (!collection) return (
     <div className="min-h-screen bg-white flex items-center justify-center">
