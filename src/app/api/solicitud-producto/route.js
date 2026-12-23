@@ -15,6 +15,7 @@
 import { NextResponse } from "next/server";
 import { Resend } from "resend";
 import { afiliadoPorCorreo } from "@/lib/proLoginCode";
+import { registrarSolicitud } from "@/lib/solicitudes";
 
 export const runtime = "nodejs";
 
@@ -68,6 +69,15 @@ export async function POST(req) {
 
     // El nombre sale de nuestra base, no de lo que mande el navegador
     const nombre = limpio(`${afiliado.first_name ?? ""} ${afiliado.last_name ?? ""}`, 120) || limpio(body?.customer_name, 120) || email;
+
+    await registrarSolicitud({
+      tipo: "producto",
+      afiliado_id: afiliado.shopify_customer_id ? Number(afiliado.shopify_customer_id) : null,
+      email,
+      nombre,
+      producto_titulo: producto,
+      origen: "Tienda · pie de página",
+    });
 
     const { error } = await resend.emails.send({
       from: "Vitahub Pro <noreply@pro.vitahub.mx>",

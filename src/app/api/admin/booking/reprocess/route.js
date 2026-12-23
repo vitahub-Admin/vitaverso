@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { createClient } from "@supabase/supabase-js";
 import { createCalendarEvent } from "@/lib/bookingCalendar";
 import { BOOKING_TZ, toOffsetISO, formatoCita } from "@/lib/bookingTz";
+import { enviarCorreosCita } from "@/lib/correoCitas";
 
 const supabase = createClient(
   process.env.NEXT_PUBLIC_SUPABASE_URL,
@@ -69,48 +70,32 @@ export async function POST(req) {
     results.calendar = { skipped: "sin token de Calendar" };
   }
 
-  // ── n8n ──────────────────────────────────────────────────────────
-  if (process.env.N8N_BOOKING_CONFIRMED_WEBHOOK) {
-    try {
-      const { data: affiliateAccount } = await supabase
-        .from("affiliates")
-        .select("email, phone")
-        .eq("shopify_customer_id", Number(affiliate?.shopify_customer_id))
-        .maybeSingle();
-
-      const meetLink = results.calendar?.meet_link || appointment.meet_link || null;
-
-      const n8nRes = await fetch(process.env.N8N_BOOKING_CONFIRMED_WEBHOOK, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          appointment_id,
-          client_name: appointment.client_name,
-          client_email: appointment.client_email,
-          client_phone: appointment.client_phone || null,
-          service_name: appointment.booking_services?.name,
-          duration_minutes: appointment.booking_services?.duration_minutes,
-          starts_at: appointment.starts_at,
-          ends_at: appointment.ends_at,
-          timezone: BOOKING_TZ,
-          fecha_local: formatoCita(appointment.starts_at).fecha,
-          hora_local: formatoCita(appointment.starts_at).hora,
-          hora_fin_local: formatoCita(appointment.ends_at).hora,
-          affiliate_name: affiliate?.display_name || null,
-          affiliate_email: affiliateAccount?.email || null,
-          affiliate_phone: affiliateAccount?.phone || null,
-          meet_link: meetLink,
-          calendar_conectado: !!affiliate?.google_calendar_token,
-          calendar_error: !!results.calendar?.error,
-          shopify_order_id: appointment.shopify_order_id,
-        }),
-      });
-      results.n8n = { status: n8nRes.status };
-    } catch (err) {
-      results.n8n = { error: err.message };
-    }
-  } else {
-    results.n8n = { skipped: "N8N_BOOKING_CONFIRMED_WEBHOOK no configurado" };
+  // ── Correos (Resend) ─────────────────────────────────────────────
+  try {
+    const { data: affiliateAccount } = await supabase
+      .from("affiliates")
+      .select("email, phone")
+      .eq("shopify_customer_id", Number(affiliate?.shopify_customer_id))
+      .maybeSingle();
+    const meetLink = results.calendar?.meet_link || appointment.meet_link || null;
+    results.correos = await enviarCorreosCita({
+      appointment_id,
+      client_name: appointment.client_name,
+      client_email: appointment.client_email,
+      client_phone: appointment.client_phone || null,
+      service_name: appointment.booking_services?.name,
+      duration_minutes: appointment.booking_services?.duration_minutes,
+      starts_at: appointment.starts_at,
+      fecha_local: formatoCita(appointment.starts_at).fecha,
+      hora_local: formatoCita(appointment.starts_at).hora,
+      hora_fin_local: formatoCita(appointment.ends_at).hora,
+      affiliate_name: affiliate?.display_name || null,
+      affiliate_email: affiliateAccount?.email || null,
+      affiliate_phone: affiliateAccount?.phone || null,
+      meet_link: meetLink,
+    });
+  } catch (err) {
+    results.correos = { error: err.message };
   }
 
   return NextResponse.json({ ok: true, appointment_id, results });

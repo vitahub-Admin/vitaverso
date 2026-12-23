@@ -12,6 +12,7 @@ import { cancelarOrdenEnBaseLinker } from "@/lib/baselinker";
 import { registrarCompraEnPlan } from "@/lib/planCompras";
 import { createCalendarEvent } from "@/lib/bookingCalendar";
 import { BOOKING_TZ, toOffsetISO, formatoCita } from "@/lib/bookingTz";
+import { enviarCorreosCita } from "@/lib/correoCitas";
 import { Resend } from "resend";
 import { peptidosParaCobro, descontarStock } from "@/lib/peptidos";
 import { armarProtocolo } from "@/lib/protocoloDatos";
@@ -349,44 +350,35 @@ async function handleBookingPayment(payload) {
     }
   }
 
-  // Notificar a n8n para emails de confirmación (cliente + afiliado)
-  if (process.env.N8N_BOOKING_CONFIRMED_WEBHOOK) {
-    const { data: affiliateAccount } = await supabase
-      .from("affiliates")
-      .select("email, phone")
-      .eq("shopify_customer_id", Number(affiliate?.shopify_customer_id))
-      .maybeSingle();
-
+  // Correos de confirmación (profesional + paciente) por Resend. Solo la primera vez que se
+  // confirma la cita: el webhook puede repetirse y no hay que mandarlos dos veces. Para reenviarlos
+  // a mano está /api/admin/booking/reprocess.
+  if (appointment.status !== "confirmed") {
     try {
-      await fetch(process.env.N8N_BOOKING_CONFIRMED_WEBHOOK, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          appointment_id: appointmentId,
-          client_name: appointment.client_name,
-          client_email: appointment.client_email,
-          client_phone: appointment.client_phone || null,
-          service_name: appointment.booking_services?.name,
-          duration_minutes: appointment.booking_services?.duration_minutes,
-          starts_at: appointment.starts_at,
-          ends_at: appointment.ends_at,
-          // Hora ya convertida al huso de las citas, para que el correo no tenga que convertir nada
-          timezone: BOOKING_TZ,
-          fecha_local: formatoCita(appointment.starts_at).fecha,
-          hora_local: formatoCita(appointment.starts_at).hora,
-          hora_fin_local: formatoCita(appointment.ends_at).hora,
-          affiliate_name: affiliate?.display_name || null,
-          affiliate_email: affiliateAccount?.email || null,
-          affiliate_phone: affiliateAccount?.phone || null,
-          meet_link: meetLink,
-          // Para que el correo explique por qué no hay enlace de Meet
-          calendar_conectado: !!affiliate?.google_calendar_token,
-          calendar_error: calendarError,
-          shopify_order_id: String(payload.id),
-        }),
+      const { data: affiliateAccount } = await supabase
+        .from("affiliates")
+        .select("email, phone")
+        .eq("shopify_customer_id", Number(affiliate?.shopify_customer_id))
+        .maybeSingle();
+      const r = await enviarCorreosCita({
+        appointment_id: appointmentId,
+        client_name: appointment.client_name,
+        client_email: appointment.client_email,
+        client_phone: appointment.client_phone || null,
+        service_name: appointment.booking_services?.name,
+        duration_minutes: appointment.booking_services?.duration_minutes,
+        starts_at: appointment.starts_at,
+        fecha_local: formatoCita(appointment.starts_at).fecha,
+        hora_local: formatoCita(appointment.starts_at).hora,
+        hora_fin_local: formatoCita(appointment.ends_at).hora,
+        affiliate_name: affiliate?.display_name || null,
+        affiliate_email: affiliateAccount?.email || null,
+        affiliate_phone: affiliateAccount?.phone || null,
+        meet_link: meetLink,
       });
+      if (r.afiliado?.error || r.cliente?.error) console.error("[booking] correo de cita:", JSON.stringify(r));
     } catch (err) {
-      console.error("❌ n8n booking webhook failed:", err.message);
+      console.error("[booking] no se pudieron mandar los correos de la cita:", err.message);
     }
   }
 
