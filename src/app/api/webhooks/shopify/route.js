@@ -205,6 +205,31 @@ async function handleBookingPayment(payload) {
 
   if (!appointment) return false;
 
+  // Rebote de nuestra propia corrección (abajo): la cita ya se procesó, no repetir
+  // evento de Calendar ni avisos.
+  if (getAttr("corregido") && getAttr("specialist_ref")) return true;
+
+  // La orden de una cita no lleva comisión de producto, pero queda marcada con el
+  // profesional que atendió (specialist_ref), igual que el resto de las órdenes.
+  const refCita = appointment.booking_affiliates?.shopify_customer_id;
+  if (refCita && !getAttr("specialist_ref")) {
+    const atributos = [
+      ...(payload.note_attributes || []).filter((x) => x.name !== "specialist_ref" && x.name !== "corregido"),
+      { name: "specialist_ref", value: String(refCita) },
+      { name: "corregido", value: "vitahubpro automat" },
+    ];
+    try {
+      const r = await fetch(`https://${process.env.SHOPIFY_STORE}/admin/api/2024-01/orders/${payload.id}.json`, {
+        method: "PUT",
+        headers: { "X-Shopify-Access-Token": process.env.SHOPIFY_ACCESS_TOKEN, "Content-Type": "application/json" },
+        body: JSON.stringify({ order: { id: payload.id, note_attributes: atributos } }),
+      });
+      if (!r.ok) console.error("[booking] no se pudo marcar el specialist_ref:", await r.text());
+    } catch (e) {
+      console.error("[booking] no se pudo marcar el specialist_ref:", e.message);
+    }
+  }
+
   // Confirmar la cita
   await supabase
     .from("booking_appointments")
@@ -420,6 +445,58 @@ async function getEspecIdFromCollectionHandle(handle) {
   }).then(r => r.json()).catch(() => null);
 
   return res?.data?.collectionByHandle?.metafield?.value || null;
+}
+
+/**
+ * Correo al profesional cuando le entra una ganancia por una venta (reemplaza al flujo de n8n
+ * "Vendiste un carrito"). Va por Resend; nunca frena el webhook. Se llama solo después de
+ * insertar la ganancia, que es idempotente, así que no se repite por orden.
+ */
+async function avisarVentaPorCorreo({ specialistId, payload, orderNumber, breakdown, totalCommission, isRecompra }) {
+  const esc = (t) => String(t ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+  const { data: aff } = await supabase
+    .from("affiliates")
+    .select("email, first_name, status, deleted_at")
+    .eq("shopify_customer_id", specialistId)
+    .maybeSingle();
+  if (!aff?.email || aff.status !== "active" || aff.deleted_at) return;
+
+  const cliente = [payload.customer?.first_name, payload.customer?.last_name].filter(Boolean).join(" ").trim() || "Tu paciente";
+  const porVariante = new Map((breakdown || []).map((b) => [String(b.variant_id), b]));
+  const filas = (payload.line_items || []).map((i) => {
+    const b = porVariante.get(String(i.variant_id));
+    const gan = b ? Number(b.commission_line || 0) : 0;
+    return `<tr>
+      <td style="padding:8px;border-bottom:1px solid #eee">${esc(i.title || i.name)}</td>
+      <td style="padding:8px;border-bottom:1px solid #eee;text-align:center">${esc(i.quantity)}</td>
+      <td style="padding:8px;border-bottom:1px solid #eee;text-align:right">${gan.toFixed(2)}</td></tr>`;
+  }).join("");
+
+  const titulo = isRecompra ? "¡Tu paciente hizo una recompra!" : "¡Vendiste en Vitahub!";
+  const html = `<!DOCTYPE html><html><head><meta charset="UTF-8"></head>
+<body style="font-family:Arial,sans-serif;line-height:1.6;color:#333;max-width:600px;margin:0 auto;padding:20px">
+  <h2 style="color:#0D2133">${titulo} 🎊</h2>
+  <p>Hola${aff.first_name ? ` ${esc(aff.first_name)}` : ""}, <strong>${esc(cliente)}</strong> acaba de concretar la compra <strong>#${esc(orderNumber)}</strong>${isRecompra ? " (recompra)" : " con tus recomendaciones o desde tu tienda"}.</p>
+  <table style="width:100%;border-collapse:collapse;margin:15px 0">
+    <thead><tr>
+      <th style="text-align:left;padding:8px;border-bottom:1px solid #ddd">Producto</th>
+      <th style="text-align:center;padding:8px;border-bottom:1px solid #ddd">Cantidad</th>
+      <th style="text-align:right;padding:8px;border-bottom:1px solid #ddd">Tu ganancia</th></tr></thead>
+    <tbody>${filas}</tbody>
+  </table>
+  <div style="background:#E6F4F8;padding:15px;border-radius:6px;margin:20px 0;font-weight:bold;font-size:18px">💰 Ganaste ${Number(totalCommission).toFixed(2)} MXN</div>
+  <p>Ya la puedes ver en tu cuenta de Vitahub Pro.</p>
+  <p style="text-align:center"><a href="https://pro.vitahub.mx/ganancias" style="display:inline-block;background:#0D2133;color:#fff;text-decoration:none;padding:12px 25px;border-radius:6px;font-weight:bold">Ir a Vitahub Pro</a></p>
+  <p style="text-align:center;font-size:12px;color:#777">© ${new Date().getFullYear()} Vitahub</p>
+</body></html>`;
+
+  await resend.emails.send({
+    from: "Vitahub Pro <noreply@pro.vitahub.mx>",
+    to: aff.email,
+    subject: isRecompra ? `¡Ganaste ${Number(totalCommission).toFixed(2)} con una recompra!` : `¡Vendiste en Vitahub! Ganaste ${Number(totalCommission).toFixed(2)}`,
+    html,
+    tags: [{ name: "flujo", value: "venta_afiliado" }],
+  });
 }
 
 export async function POST(req) {
@@ -1033,6 +1110,10 @@ export async function POST(req) {
       pushBody,
       { type: isRecompra ? 'recompra_commission' : 'new_commission', orderId, orderNumber, amount: totalCommission }
     ).catch(() => {});
+
+    // Con await: en serverless, un envío suelto puede cortarse al responder.
+    await avisarVentaPorCorreo({ specialistId, payload, orderNumber, breakdown, totalCommission, isRecompra })
+      .catch((e) => console.error("[webhook] correo de venta:", e?.message));
 
     await supabase.rpc("increment_affiliate_orders", {
       p_shopify_id: specialistId,

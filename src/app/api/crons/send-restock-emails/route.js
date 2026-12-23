@@ -288,3 +288,6 @@ async function markAsNotified(skus, notifiedAt) {
       .update({ notified_at: notifiedAt }).in("sku", skus.slice(i, i + BATCH));
   }
 }
+
+// Vercel Cron llama con GET; n8n con POST. Misma lógica.
+export const GET = POST;

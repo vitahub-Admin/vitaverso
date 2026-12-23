@@ -190,3 +190,6 @@ export async function POST(req) {
     return NextResponse.json({ success: false, error: err.message }, { status: 500 });
   }
 }
+
+// Vercel Cron llama con GET; n8n con POST. Misma lógica.
+export const GET = POST;

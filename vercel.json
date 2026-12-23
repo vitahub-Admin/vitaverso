@@ -27,6 +27,26 @@
     {
       "path": "/api/crons/registros-pendientes",
       "schedule": "*/5 * * * *"
+    },
+    {
+      "path": "/api/crons/referidos-respaldo",
+      "schedule": "15 */6 * * *"
+    },
+    {
+      "path": "/api/crons/top-especialistas",
+      "schedule": "58 5 * * *"
+    },
+    {
+      "path": "/api/crons/sync-stock",
+      "schedule": "0 12 * * *"
+    },
+    {
+      "path": "/api/crons/sync-stock",
+      "schedule": "0 3 * * 2,5"
+    },
+    {
+      "path": "/api/crons/send-restock-emails",
+      "schedule": "20 3 * * 2,5"
     }
   ]
 }
