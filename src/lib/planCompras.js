@@ -5,7 +5,14 @@
 // plan. Es idempotente por orden: Shopify reintenta y manda orders/paid y orders/updated.
 // Nunca debe romper el webhook, así que quien lo llama lo hace sin esperar y captura el error.
 
-import { supabase } from "@/lib/supabase";
+// Cliente de servicio, no el de `@/lib/supabase`: con la clave publicable `planes_paciente`
+// devuelve cero filas (RLS sin política de lectura), así que la compra nunca llegaba a anotarse.
+import { createClient } from "@supabase/supabase-js";
+
+const supabase = createClient(
+  process.env.NEXT_PUBLIC_SUPABASE_URL,
+  process.env.SUPABASE_SECRET_KEY
+);
 
 export async function registrarCompraEnPlan({ shareCart, orderId, orderName, fecha, items, total }) {
   if (!shareCart) return { registrada: false };

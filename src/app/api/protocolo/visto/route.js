@@ -5,7 +5,16 @@
 // visto_at / visto_ultimo_at / visto_n / comprar_clic_at. Sin sesión: el slug es la llave.
 // Siempre responde 204: es un aviso de fondo (sendBeacon) y no debe estorbar a la página.
 
-import { supabase } from "@/lib/supabase";
+import { createClient } from "@supabase/supabase-js";
+
+// Cliente de servicio, no el de `@/lib/supabase`: ese usa la clave publicable, y con ella
+// `planes_paciente` devuelve cero filas (tiene RLS sin política de lectura). El plan salía
+// siempre null y esta ruta terminaba sin anotar nada, así que ningún protocolo registró
+// apertura. La clave no se expone: esto corre solo en el servidor.
+const supabase = createClient(
+  process.env.NEXT_PUBLIC_SUPABASE_URL,
+  process.env.SUPABASE_SECRET_KEY
+);
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
