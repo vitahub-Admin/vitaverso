@@ -85,8 +85,8 @@ export default function VitaHilo({ saludo = null, className = "" }) {
           {m.items?.length > 0 && (
             <div className="w-full flex flex-col gap-1.5">
               {m.items.map((it) => <Tarjeta key={it.product_id} item={it} />)}
-              {accionesRef.current?.verLista && m.items.length > 1 && (
-                <button type="button" onClick={() => accionesRef.current.verLista(m.items)}
+              {accionesRef.current?.verLista && (m.items.length > 1 || m.mas?.length > 0) && (
+                <button type="button" onClick={() => accionesRef.current.verLista([...m.items, ...(m.mas || [])])}
                   className="self-start text-[11px] font-bold text-[#1F8383] hover:underline">
                   Ver todos en la lista
                 </button>

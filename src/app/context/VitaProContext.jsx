@@ -251,7 +251,7 @@ export function VitaProProvider({ children }) {
       if (!res.ok || !data.ok) throw new Error(data.error || "Ahorita no puedo responderte. Intenta de nuevo en un momento.");
       if (saludar) { try { localStorage.setItem(DIA_KEY, hoy()); } catch {} }
       setMensajes((prev) => [...prev, {
-        id: ++idMensaje, rol: "vita", texto: data.respuesta, items: data.items || [], acciones: data.acciones || [],
+        id: ++idMensaje, rol: "vita", texto: data.respuesta, items: data.items || [], mas: data.mas || [], acciones: data.acciones || [],
       }]);
     } catch (e) {
       setMensajes((prev) => [...prev, { id: ++idMensaje, rol: "vita", texto: e.message, error: true }]);

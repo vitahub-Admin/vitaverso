@@ -26,6 +26,7 @@ export const MAX_PREGUNTA = 600;
 const MAX_HISTORIAL = 10;
 const MAX_TARJETAS = 4;
 const MAX_BUSQUEDAS = 2;
+const MAX_LISTA = 40; // productos que se guardan por búsqueda para la lista completa
 
 const usos = new Map(); // customerId → { dia, n }
 const hoyMx = () => new Date().toLocaleDateString("en-CA", { timeZone: "America/Mexico_City" });
@@ -233,7 +234,8 @@ export async function responderVitaPro({ customerId, nombre, pagina, pregunta, h
           console.error("[vitaPro] búsqueda:", err.message);
           return null;
         });
-        for (const p of (encontrados ?? []).slice(0, 12)) vistos.set(String(p.product_id), p);
+        // Al modelo le llegan 12 por búsqueda, pero para "Ver todos en la lista" se guardan más
+        for (const p of (encontrados ?? []).slice(0, MAX_LISTA)) if (!vistos.has(String(p.product_id))) vistos.set(String(p.product_id), p);
         resultados.push({
           type: "tool_result",
           tool_use_id: b.id,
@@ -267,8 +269,11 @@ export async function responderVitaPro({ customerId, nombre, pagina, pregunta, h
       .map((id) => vistos.get(id))
       .filter(Boolean)
       .slice(0, MAX_TARJETAS);
+    // El resto de lo encontrado (sin las tarjetas elegidas) para "Ver todos en la lista"
+    const elegidos = new Set(items.map((p) => String(p.product_id)));
+    const mas = [...vistos.values()].filter((p) => !elegidos.has(String(p.product_id))).slice(0, 60);
     registrarUsoIA("vita_pro", usos, { ...traza, productos: items.length, acciones });
-    return { respuesta: out.respuesta.trim(), acciones, items };
+    return { respuesta: out.respuesta.trim(), acciones, items, mas };
   } catch (err) {
     console.error("[vitaPro]", err?.status ?? "", err?.message);
     registrarUsoIA("vita_pro", usos, { ...traza, error: true });
