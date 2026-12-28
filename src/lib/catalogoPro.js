@@ -12,6 +12,7 @@
  * image_url, variants[], min_price, commission_percent, ai_match, ...).
  */
 import { createClient } from "@supabase/supabase-js";
+import { normalizarTag } from "@/lib/tagsCatalogo";
 
 const GQL_URL   = `https://${process.env.SHOPIFY_STORE}/admin/api/2025-01/graphql.json`;
 const GQL_TOKEN = process.env.SHOPIFY_ACCESS_TOKEN;
@@ -46,8 +47,11 @@ export async function favoritosDe(customerId) {
   }
 }
 
-export async function buscarItemsPorIngredientes(ingredientes, favoriteIds = new Set()) {
-  if (!ingredientes?.length) return [];
+export async function buscarItemsPorIngredientes(ingredientes, favoriteIds = new Set(), temas = []) {
+  ingredientes = ingredientes ?? [];
+  // Temas ("menopausia", "salud femenina"): se buscan en los tags de Shopify guardados en product_catalog.tags
+  const temasNorm = [...new Set((temas ?? []).map(normalizarTag).filter((t) => t.length > 2))];
+  if (!ingredientes.length && !temasNorm.length) return [];
 
   // 2. Buscar en Supabase por cada ingrediente (componente o título)
   //    Construimos condiciones OR para cada ingrediente (es + en)
@@ -64,9 +68,12 @@ export async function buscarItemsPorIngredientes(ingredientes, favoriteIds = new
   )];
 
   // Construir OR para Supabase — cada término como condición separada
-  const orConditions = terminos
-    .map(t => `componente.ilike.%${t}%,title.ilike.%${t}%`)
-    .join(",");
+  let usarTags = temasNorm.length > 0;
+  const condicionTags = () => usarTags ? `tags.ov.{${temasNorm.map((t) => `"${t.replace(/"/g, "")}"`).join(",")}}` : null;
+  const orConditions = () => [
+    ...terminos.map(t => `componente.ilike.%${t}%,title.ilike.%${t}%`),
+    ...(usarTags ? [condicionTags()] : []),
+  ].join(",");
 
   // Más rows porque hay una por variante y deduplicamos por product_id.
   //
@@ -78,8 +85,8 @@ export async function buscarItemsPorIngredientes(ingredientes, favoriteIds = new
   const consultar = (soloVendibles) => {
     let q = supabase
       .from("product_catalog")
-      .select("product_id, title, brand, componente, primary_ingredient, is_professional, price, level_1, level_2, level_3")
-      .or(orConditions);
+      .select(`product_id, title, brand, componente, primary_ingredient, is_professional, price, level_1, level_2, level_3${usarTags ? ", tags" : ""}`)
+      .or(orConditions());
     if (soloVendibles) q = q.or("status.eq.ACTIVE,status.is.null");
     return q.order("is_professional", { ascending: false }).limit(200);
   };
@@ -89,6 +96,11 @@ export async function buscarItemsPorIngredientes(ingredientes, favoriteIds = new
   // en vez de dejar al buscador roto.
   if (dbError && /status/i.test(dbError.message)) ({ data: rows, error: dbError } = await consultar(false));
 
+  // Si la columna `tags` aún no existe (SQL sin correr), se busca solo por ingrediente
+  if (dbError && /tags/i.test(dbError.message) && terminos.length) {
+    usarTags = false;
+    ({ data: rows, error: dbError } = await consultar(true));
+  }
   if (dbError) throw new Error(dbError.message);
 
   // 3. Deduplicar por product_id (hay una fila por variante)
@@ -148,7 +160,11 @@ export async function buscarItemsPorIngredientes(ingredientes, favoriteIds = new
       row.primary_ingredient?.toLowerCase().includes(t.toLowerCase())
     );
 
-    if (isPro && inPrimary) tier1.push(item);
+    // Coincidencia por tag: cuenta como tema principal (sube al primer nivel si es línea profesional)
+    const porTag = temasNorm.find((t) => (row.tags ?? []).includes(t));
+    if (porTag && !match) item.ai_match = { nombre: porTag, razon: "etiqueta", rank: -1 };
+
+    if (isPro && (inPrimary || porTag)) tier1.push(item);
     else if (isPro)         tier2.push(item);
     else                    tier3.push(item);
   }

@@ -15,6 +15,7 @@
  * directo desde el script, no solo el empaquetador de Next.
  */
 
+import { limpiarTags } from './tagsCatalogo.js'
 import { createClient } from '@supabase/supabase-js'
 import { extraerModoDeUso } from './modoDeUso.js'
 
@@ -55,6 +56,7 @@ const PRODUCTS_QUERY = `
           id
           title
           status
+          tags
           descriptionHtml
           compuestoPrincipal: metafield(namespace: "custom", key: "compuesto_principal") { value }
           marcaLista: metafield(namespace: "custom", key: "marca_lista") { value }
@@ -107,6 +109,10 @@ export async function sincronizarCatalogo({ desde = null, simulacro = false, log
   // sincroniza todo lo demás y avisa.
   const { error: errStatus } = await supabase.from('product_catalog').select('status').limit(1)
   const guardarStatus = !errStatus
+  // Igual con `tags`: sin la columna, sincroniza lo demás
+  const { error: errTags } = await supabase.from('product_catalog').select('tags').limit(1)
+  const guardarTags = !errTags
+  if (!guardarTags) log('  (aviso: product_catalog.tags no existe todavía; se sincroniza sin ellas)')
   if (!guardarStatus) log('  (aviso: product_catalog.status no existe todavía; se sincroniza sin ella)')
 
   // ── 1. Productos ────────────────────────────────────────────────────────────
@@ -168,6 +174,7 @@ export async function sincronizarCatalogo({ desde = null, simulacro = false, log
     const niveles = { level_1: parseLevel(p.l1?.value), level_2: parseLevel(p.l2?.value), level_3: parseLevel(p.l3?.value) }
     const tieneNiveles = Object.values(niveles).some(Boolean)
     const modoDeUso    = extraerModoDeUso(p.descriptionHtml)
+    const tags         = limpiarTags(p.tags)
 
     for (const { node: v } of p.variants.edges) {
       rows.push({
@@ -182,6 +189,7 @@ export async function sincronizarCatalogo({ desde = null, simulacro = false, log
         ...(guardarStatus && p.status ? { status: p.status } : {}),
         ...(tieneNiveles ? niveles : {}),
         ...(modoDeUso ? { modo_de_uso: modoDeUso } : {}),
+        ...(guardarTags ? { tags } : {}),
         synced_at:     new Date().toISOString(),
       })
     }
@@ -196,6 +204,7 @@ export async function sincronizarCatalogo({ desde = null, simulacro = false, log
     sinComponente,
     porEstado:  products.reduce((acc, p) => { acc[p.status] = (acc[p.status] || 0) + 1; return acc }, {}),
     columnaStatus: guardarStatus,
+    columnaTags: guardarTags,
   }
   log(`\n  ${rows.length} variantes listas (${resumen.modo})`)
 
@@ -207,7 +216,7 @@ export async function sincronizarCatalogo({ desde = null, simulacro = false, log
     for (let i = 0; i < ids.length; i += 500) {
       const { data, error } = await supabase
         .from('product_catalog')
-        .select(`variant_id, product_id, title, variant_title, sku, price, componente, brand, level_1, level_2, level_3, modo_de_uso${guardarStatus ? ', status' : ''}`)
+        .select(`variant_id, product_id, title, variant_title, sku, price, componente, brand, level_1, level_2, level_3, modo_de_uso${guardarStatus ? ', status' : ''}${guardarTags ? ', tags' : ''}`)
         .in('variant_id', ids.slice(i, i + 500))
       if (error) throw error
       data.forEach(r => hoy.set(r.variant_id, r))

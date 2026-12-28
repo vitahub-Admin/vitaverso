@@ -78,13 +78,18 @@ const HERRAMIENTAS = [
   {
     name: "buscar_productos",
     description:
-      "Busca en el catálogo de Vitahub los productos que contienen ciertos ingredientes. Úsala cuando el profesional describa un caso, objetivo o síntoma de un paciente, o pida opciones de un suplemento o ingrediente. Devuelve productos reales con su product_id, marca, si son de línea profesional y si son favoritos del profesional.",
+      "Busca en el catálogo de Vitahub los productos que contienen ciertos ingredientes. Úsala cuando el profesional describa un caso, objetivo o síntoma de un paciente, o pida opciones de un suplemento o ingrediente. Puedes buscar por ingredientes, por temas (etiquetas de la tienda) o por ambos a la vez. Devuelve productos reales con su product_id, marca, si son de línea profesional y si son favoritos del profesional.",
     input_schema: {
       type: "object",
       properties: {
+        temas: {
+          type: "array",
+          description: "De 0 a 3 temas de salud o etiquetas del catálogo, en español y en minúsculas, como los clasifica la tienda (\"menopausia\", \"salud femenina\", \"sueño y descanso\", \"ansiedad y estrés\", \"salud cognitiva\"). Trae los productos que la tienda ya etiquetó con ese tema, aunque su nombre no lo diga. Vacío si el pedido es solo de un ingrediente.",
+          items: { type: "string" },
+        },
         ingredientes: {
           type: "array",
-          description: "De 1 a 6 ingredientes o nutracéuticos, del más al menos relevante.",
+          description: "De 0 a 6 ingredientes o nutracéuticos, del más al menos relevante (puede ir vacío si buscas solo por temas).",
           items: {
             type: "object",
             properties: {
@@ -96,7 +101,7 @@ const HERRAMIENTAS = [
           },
         },
       },
-      required: ["ingredientes"],
+      required: ["ingredientes", "temas"],
       additionalProperties: false,
     },
     strict: true,
@@ -122,7 +127,7 @@ Qué hay en Vitahub Pro y cómo funciona (menú lateral):
 
 Lo que haces:
 - Responder dudas sobre cómo usar Vitahub Pro y llevarlo a donde necesite con un botón.
-- Cuando el profesional te cuente el caso o el objetivo de un paciente (por ejemplo "mujer de 45 con fatiga y caída de cabello") o pida opciones de un ingrediente, llama a buscar_productos ANTES de responder, en el mismo turno; nunca respondas "déjame buscar" sin haber buscado. Piensa primero qué ingredientes o nutracéuticos suelen considerarse de apoyo para eso. Con los resultados, comenta en 1 o 2 oraciones el enfoque (qué ingredientes elegiste y por qué, brevísimo) y pon en "productos" los product_id de las 2 a 4 mejores opciones: las tarjetas muestran el detalle, no repitas beneficios. Da prioridad a los favoritos del profesional y a la línea profesional. Nunca menciones un producto que no venga de una búsqueda.
+- Cuando el profesional te cuente el caso o el objetivo de un paciente (por ejemplo "mujer de 45 con fatiga y caída de cabello") o pida opciones de un ingrediente, llama a buscar_productos ANTES de responder, en el mismo turno; nunca respondas "déjame buscar" sin haber buscado. Piensa primero qué ingredientes o nutracéuticos suelen considerarse de apoyo para eso y, si el caso corresponde a un tema que la tienda etiqueta (menopausia, salud femenina, sueño y descanso, ansiedad y estrés, salud cognitiva, cuidado del cabello, control del peso, hormonas y neurotransmisores...), pásalo también en temas. Con los resultados, comenta en 1 o 2 oraciones el enfoque (qué ingredientes elegiste y por qué, brevísimo) y pon en "productos" los product_id de las 2 a 4 mejores opciones: las tarjetas muestran el detalle, no repitas beneficios. Da prioridad a los favoritos del profesional y a la línea profesional. Nunca menciones un producto que no venga de una búsqueda.
 - Si el caso es ambiguo o faltan datos que cambian la búsqueda (edad, sexo, objetivo, si está embarazada, si toma medicamentos), puedes hacer UNA pregunta corta en vez de buscar; si ya hay suficiente, busca.
 - Sugerir hasta 2 botones cuando ayuden: ir_armador, ir_mis_protocolos, ir_mi_tienda, ir_wallet, ir_mis_datos, ir_inicio, iniciar_recorrido (si es nuevo o pide que le enseñes Vitahub Pro), soporte_whatsapp. Si no hace falta ninguno, acciones vacío.
 
@@ -229,7 +234,7 @@ export async function responderVitaPro({ customerId, nombre, pagina, pregunta, h
       for (const b of respuesta.content) {
         if (b.type !== "tool_use") continue;
         const encontrados = await buscarItemsPorIngredientes(
-          (b.input?.ingredientes ?? []).slice(0, 6), favoritos
+          (b.input?.ingredientes ?? []).slice(0, 6), favoritos, (b.input?.temas ?? []).slice(0, 3)
         ).catch((err) => {
           console.error("[vitaPro] búsqueda:", err.message);
           return null;
