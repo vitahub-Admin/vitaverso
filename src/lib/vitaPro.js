@@ -276,7 +276,14 @@ export async function responderVitaPro({ customerId, nombre, pagina, pregunta, h
       .slice(0, MAX_TARJETAS);
     // El resto de lo encontrado (sin las tarjetas elegidas) para "Ver todos en la lista"
     const elegidos = new Set(items.map((p) => String(p.product_id)));
-    const mas = [...vistos.values()].filter((p) => !elegidos.has(String(p.product_id))).slice(0, 60);
+    // Orden: lo que coincide por tema, luego el ingrediente principal, y de los complementarios
+    // (rank 1 en adelante) solo unos pocos, para que un magnesio no llene la lista de menopausia
+    const resto = [...vistos.values()].filter((p) => !elegidos.has(String(p.product_id)));
+    const rango = (p) => p.ai_match?.rank ?? 99;
+    const porTema = resto.filter((p) => p.ai_match?.razon === "etiqueta");
+    const principal = resto.filter((p) => p.ai_match?.razon !== "etiqueta" && rango(p) === 0);
+    const complemento = resto.filter((p) => p.ai_match?.razon !== "etiqueta" && rango(p) !== 0).slice(0, 6);
+    const mas = [...porTema, ...principal, ...complemento].slice(0, 60);
     registrarUsoIA("vita_pro", usos, { ...traza, productos: items.length, acciones });
     return { respuesta: out.respuesta.trim(), acciones, items, mas };
   } catch (err) {

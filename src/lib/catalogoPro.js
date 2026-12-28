@@ -111,6 +111,7 @@ export async function buscarItemsPorIngredientes(ingredientes, favoriteIds = new
   //    Dentro de cada tier se ordena por el índice (rank) del ingrediente
   //    en la lista de Claude (posición 0 = máxima relevancia clínica).
   const seen  = new Set();
+  const tier0 = []; // coincidencia por tag (tema): primero, sea o no línea profesional
   const tier1 = [];
   const tier2 = [];
   const tier3 = [];
@@ -160,11 +161,13 @@ export async function buscarItemsPorIngredientes(ingredientes, favoriteIds = new
       row.primary_ingredient?.toLowerCase().includes(t.toLowerCase())
     );
 
-    // Coincidencia por tag: cuenta como tema principal (sube al primer nivel si es línea profesional)
+    // Coincidencia por tag: es lo que la tienda clasificó con ese tema, así que va antes que
+    // cualquier coincidencia por ingrediente (los favoritos siguen subiendo dentro del grupo)
     const porTag = temasNorm.find((t) => (row.tags ?? []).includes(t));
-    if (porTag && !match) item.ai_match = { nombre: porTag, razon: "etiqueta", rank: -1 };
+    if (porTag) item.ai_match = { nombre: porTag, razon: "etiqueta", rank: -1 };
 
-    if (isPro && (inPrimary || porTag)) tier1.push(item);
+    if (porTag)                 tier0.push(item);
+    else if (isPro && inPrimary) tier1.push(item);
     else if (isPro)         tier2.push(item);
     else                    tier3.push(item);
   }
@@ -178,6 +181,7 @@ export async function buscarItemsPorIngredientes(ingredientes, favoriteIds = new
     return (a.ai_match?.rank ?? 99) - (b.ai_match?.rank ?? 99);
   };
   const ranked = [
+    ...tier0.sort(byFavThenRank),
     ...tier1.sort(byFavThenRank),
     ...tier2.sort(byFavThenRank),
     ...tier3.sort(byFavThenRank),
