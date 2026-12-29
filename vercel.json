@@ -47,6 +47,10 @@
     {
       "path": "/api/crons/send-restock-emails",
       "schedule": "20 3 * * 2,5"
+    },
+    {
+      "path": "/api/crons/vita-tienda-limpiar",
+      "schedule": "45 4 * * *"
     }
   ]
 }
