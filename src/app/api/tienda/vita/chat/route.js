@@ -23,8 +23,9 @@ const supabase = createClient(process.env.NEXT_PUBLIC_SUPABASE_URL, process.env.
 
 // Preguntas por visitante y por día. Generoso para una visita de verdad, corto para un script.
 const LIMITE_VISITANTE = Number(process.env.VITA_TIENDA_LIMITE_IP || 15);
-// Consultas de IA de toda la tienda por día. Con haiku son centavos de dólar cada una, así que
-// 600 es alrededor de un dólar y medio: el tope está para que un día raro no se desmadre.
+// Consultas de IA de toda la tienda por día. Medido el 29-dic-2026 sobre las pruebas de este
+// mismo agente: US$0.0034 cada una, así que 600 son unos 2 dólares. El tope no está para
+// ahorrar, está para que un día raro (un bot, algo viral) no se desmadre solo.
 const LIMITE_GLOBAL = Number(process.env.VITA_TIENDA_LIMITE_DIA || 600);
 
 const ORIGENES = [
