@@ -11,7 +11,8 @@
 //
 // Interruptor de apagado inmediato: VITA_TIENDA_APAGADO=1.
 //
-// Body: { pregunta, historial?: [{rol:"gente"|"vita", texto}], producto?: {titulo, marca} }
+// Body: { pregunta, historial?: [{rol:"gente"|"vita", texto}],
+//         producto?: {titulo, marca, presentacion, precio, compuesto, temas[], pauta, noApto[]} }
 // Responde: { ok, respuesta, acciones: string[], productos: [tarjeta] }  (tarjeta = forma de PRODS en assets/vita.js)
 import { NextResponse } from "next/server";
 import { createClient } from "@supabase/supabase-js";
@@ -167,9 +168,22 @@ export async function POST(req) {
   }
 
   const historial = Array.isArray(body?.historial) ? body.historial.slice(-10) : [];
+  // La ficha que la persona está mirando. Se copian los campos uno por uno a
+  // propósito: lo que mande el navegador de más no entra. El recorte y los
+  // topes de cada uno los pone fichaAbierta() en vitaTienda.js.
+  const p = body?.producto;
   const producto =
-    body?.producto && typeof body.producto === "object"
-      ? { titulo: body.producto.titulo, marca: body.producto.marca }
+    p && typeof p === "object"
+      ? {
+          titulo: p.titulo,
+          marca: p.marca,
+          presentacion: p.presentacion,
+          precio: p.precio,
+          compuesto: p.compuesto,
+          temas: p.temas,
+          pauta: p.pauta,
+          noApto: p.noApto,
+        }
       : null;
 
   const r = await responderVitaTienda({ pregunta, historial, producto });
