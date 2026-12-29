@@ -221,9 +221,14 @@ Si dice "esto", "este producto", "me sirve" o similar sin nombrar nada, habla de
 /* "Déjame revisar el catálogo", "voy a buscar", "permíteme consultar": una
    promesa de buscar DESPUÉS, que en un chat de un solo turno no llega nunca.
    Pide el verbo de búsqueda cerca del anuncio para no morder un inofensivo
-   "voy a contarte". Se usa sólo cuando el modelo no llamó a la herramienta. */
+   "voy a contarte". Se usa sólo cuando el modelo no llamó a la herramienta.
+
+   Ojo con "puedo": estaba en esta lista y se sacó. "Si quieres puedo
+   buscarte otras proteínas" no es una promesa incumplida, es una oferta con
+   una pregunta adelante, y obligarla a buscar le cambiaría el tono. La
+   promesa que molesta es la que afirma que ya lo está haciendo. */
 const PROMETE_BUSCAR =
-  /(d[eé]jame|perm[ií]teme|voy a|d[eé]jalo|dame un|ya mismo|enseguida|puedo)[^.!?]{0,40}(busc|revis|consult|chequ|checar|verific|fijar|mirar|ver qu[eé])/i;
+  /(d[eé]jame|perm[ií]teme|voy a|d[eé]jalo|dame un|ya mismo|enseguida)[^.!?]{0,40}(busc|revis|consult|chequ|checar|verific|fijar|mirar|ver qu[eé])/i;
 
 /**
  * Responde una pregunta de la tienda.
