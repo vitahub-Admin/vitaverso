@@ -218,6 +218,13 @@ ${filas.join("\n")}
 Si dice "esto", "este producto", "me sirve" o similar sin nombrar nada, habla de ese producto, y puedes responder con estos datos sin llamar a buscar_productos. Para ofrecer OTROS productos sí tienes que buscar. Que tengas la pauta del fabricante no te habilita a indicar una dosis personal: sigue siendo del especialista.`;
 }
 
+/* "Déjame revisar el catálogo", "voy a buscar", "permíteme consultar": una
+   promesa de buscar DESPUÉS, que en un chat de un solo turno no llega nunca.
+   Pide el verbo de búsqueda cerca del anuncio para no morder un inofensivo
+   "voy a contarte". Se usa sólo cuando el modelo no llamó a la herramienta. */
+const PROMETE_BUSCAR =
+  /(d[eé]jame|perm[ií]teme|voy a|d[eé]jalo|dame un|ya mismo|enseguida|puedo)[^.!?]{0,40}(busc|revis|consult|chequ|checar|verific|fijar|mirar|ver qu[eé])/i;
+
 /**
  * Responde una pregunta de la tienda.
  * @param pregunta   lo que escribió la persona (ya recortado por el route)
@@ -249,14 +256,21 @@ export async function responderVitaTienda({ pregunta, historial = [], producto =
     const mensajes = [...previos, { role: "user", content: pregunta }];
     const vistos = new Map(); // variantId → tarjeta que devolvió la búsqueda
     let respuesta;
+    let busquedas = 0; // cuántas veces llamó de verdad a la herramienta
+    let forzado = false; // si ya se le obligó a buscar (una sola vez)
     for (let vuelta = 0; ; vuelta++) {
       respuesta = await anthropic.messages.parse({
         model: MODELO,
         max_tokens: 2500,
         output_config: { effort: "low", format: ESQUEMA },
         tools: HERRAMIENTAS,
-        // Sin más búsquedas: que responda con lo que ya tiene
-        ...(vuelta >= MAX_BUSQUEDAS ? { tool_choice: { type: "none" } } : {}),
+        ...(vuelta >= MAX_BUSQUEDAS
+          ? // Sin más búsquedas: que responda con lo que ya tiene
+            { tool_choice: { type: "none" } }
+          : forzado && !busquedas
+            ? // Prometió buscar y no buscó: ahora no es optativo
+              { tool_choice: { type: "tool", name: "buscar_productos" } }
+            : {}),
         system: [
           { type: "text", text: INSTRUCCIONES, cache_control: { type: "ephemeral" } },
           { type: "text", text: NEGOCIO + donde },
@@ -264,7 +278,26 @@ export async function responderVitaTienda({ pregunta, historial = [], producto =
         messages: mensajes,
       });
       respuestas.push(respuesta);
-      if (respuesta.stop_reason !== "tool_use") break;
+
+      if (respuesta.stop_reason !== "tool_use") {
+        /* El modelo a veces cierra el turno diciendo "déjame revisar el
+           catálogo" SIN haber llamado la herramienta. La persona se queda
+           esperando una búsqueda que nunca va a llegar, y si contesta "sí"
+           vuelve a prometer: eso es lo que se vio en la tienda el 29-dic.
+
+           Las instrucciones ya lo prohíben, pero una instrucción no es una
+           garantía. Acá se descarta ese turno y se repite la pregunta
+           obligando a buscar, que sí lo es. Pasa una vez como mucho, y sólo
+           cuando no buscó nada en todo el intercambio. */
+        if (!forzado && !busquedas && PROMETE_BUSCAR.test(respuesta.parsed_output?.respuesta ?? "")) {
+          console.warn("[vitaTienda] prometió buscar sin buscar; se repite obligando");
+          forzado = true;
+          continue;
+        }
+        break;
+      }
+
+      busquedas++;
       mensajes.push({ role: "assistant", content: respuesta.content });
       const resultados = [];
       for (const b of respuesta.content) {
